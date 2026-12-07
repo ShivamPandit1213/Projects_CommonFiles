@@ -20,24 +20,145 @@ Jenkins uses a 24-hour clock, so there is no AM/PM. For a PM time, add 12 to the
 
 ## Contents
 
-- [How to Read This Guide](#how-to-read-this-guide)
-- [Sample Data Used Throughout](#sample-data-used-throughout)
-- [Part A: One-Time Jenkins Setup](#part-a-one-time-jenkins-setup) (Steps 1–6)
-- [Part B: Prepare the Project](#part-b-prepare-the-project) (Steps 7–8)
-- [Part C: Create the Freestyle Job](#part-c-create-the-freestyle-job) (Steps 9–17): **Freestyle job, worked example**
-- [Part D: Run and Verify](#part-d-run-and-verify) (Steps 18–20)
-- [Part E: Troubleshooting](#part-e-troubleshooting)
-- [Appendix A: Choosing a Job Type](#appendix-a-choosing-a-job-type)
-- [Appendix B: Freestyle Project (All Fields)](#appendix-b-freestyle-project-all-fields)
-- [Appendix C: Pipeline](#appendix-c-pipeline)
-- [Appendix D: Multibranch Pipeline](#appendix-d-multibranch-pipeline)
-- [Appendix E: Organization Folder](#appendix-e-organization-folder)
-- [Appendix F: Multi-configuration Project (Matrix)](#appendix-f-multi-configuration-project-matrix)
-- [Appendix G: Folder](#appendix-g-folder)
-- [Appendix H: Cron Schedule Cheat Sheet](#appendix-h-cron-schedule-cheat-sheet)
-- [Appendix I: The Same Job as a Pipeline](#appendix-i-the-same-job-as-a-pipeline)
-- [Appendix J: Credential Types (All Six Explained)](#appendix-j-credential-types-all-six-explained)
-- [Appendix K: Mandatory Fields for Every Job Type (Quick Reference)](#appendix-k-mandatory-fields-for-every-job-type-quick-reference)
+Grouped by what you want to do. Click any line to jump to it.
+
+- **1. Before you start**
+    - [AM / PM times](#am--pm-times) — 24-hour clock for schedules
+    - [How to Read This Guide](#how-to-read-this-guide) — what ✅ ⚠️ 🔶 ⬜ mean
+    - [Sample Data Used Throughout](#sample-data-used-throughout) — names, URLs and values used in every example
+- **2. Step-by-step: Playwright Freestyle job (Steps 1–20)**
+    - [Part A: One-Time Jenkins Setup](#part-a-one-time-jenkins-setup) — Steps 1–6: machine, start Jenkins, plugins, Git credential, e-mail, report JavaScript
+        - [Step 1: Check the Machine](#step-1-check-the-machine)
+        - [Step 2: Start Jenkins](#step-2-start-jenkins)
+        - [Step 3: Install Plugins](#step-3-install-plugins)
+        - [Step 4: Add the Git Credential](#step-4-add-the-git-credential)
+            - [Option A: HTTPS with a personal access token](#option-a-https-with-a-personal-access-token)
+            - [Option B: SSH key (use when HTTPS to GitHub is blocked)](#option-b-ssh-key-use-when-https-to-github-is-blocked)
+        - [Step 5: Set Up Email](#step-5-set-up-email)
+        - [Step 6: Allow the Report's JavaScript (if not done in Step 2)](#step-6-allow-the-reports-javascript-if-not-done-in-step-2)
+    - [Part B: Prepare the Project](#part-b-prepare-the-project) — Steps 7–8: make the Playwright project Jenkins-ready
+        - [Step 7: Make the Project Jenkins-Ready](#step-7-make-the-project-jenkins-ready)
+        - [Step 8: Know What the Build Will Run](#step-8-know-what-the-build-will-run)
+    - [Part C: Create the Freestyle Job](#part-c-create-the-freestyle-job) — Steps 9–17: every section of the job form, worked example
+        - [Step 9: Create the Job](#step-9-create-the-job)
+        - [Step 10: General](#step-10-general)
+        - [Step 11: Source Code Management](#step-11-source-code-management)
+        - [Step 12: Triggers](#step-12-triggers)
+        - [Step 13: Environment](#step-13-environment)
+        - [Step 14: Build Steps](#step-14-build-steps)
+        - [Step 15: Post-build Action: Publish HTML Reports](#step-15-post-build-action-publish-html-reports)
+        - [Step 16: Post-build Action: E-mail Notification](#step-16-post-build-action-e-mail-notification)
+        - [Step 17: Save](#step-17-save)
+    - [Part D: Run and Verify](#part-d-run-and-verify) — Steps 18–20: first build, report, later changes
+        - [Step 18: Run the First Build](#step-18-run-the-first-build)
+        - [Step 19: Open the Report](#step-19-open-the-report)
+        - [Step 20: Change the Tests Later](#step-20-change-the-tests-later)
+- **3. When something goes wrong**
+    - [Part E: Troubleshooting](#part-e-troubleshooting) — fix the first error in the console
+        - [E.1 Checkout Problems](#e1-checkout-problems)
+        - [E.2 Build Step Problems](#e2-build-step-problems)
+        - [E.3 Test Run Problems](#e3-test-run-problems)
+        - [E.4 Report Problems](#e4-report-problems)
+        - [E.5 Email Problems](#e5-email-problems)
+        - [E.6 Other Job Types](#e6-other-job-types)
+- **4. Job types (reference)**
+    - [Appendix A: Choosing a Job Type](#appendix-a-choosing-a-job-type) — which of the six job types to use
+    - [Appendix B: Freestyle Project (All Fields)](#appendix-b-freestyle-project-all-fields) — every Freestyle field explained
+        - [1. General](#1-general)
+        - [2. Source Code Management](#2-source-code-management)
+        - [3. Build Triggers](#3-build-triggers)
+        - [4. Build Environment](#4-build-environment)
+        - [5. Build Steps](#5-build-steps)
+        - [6. Post-build Actions](#6-post-build-actions)
+        - [7. Save and Test](#7-save-and-test)
+    - [Appendix C: Pipeline](#appendix-c-pipeline) — job defined by a Jenkinsfile
+        - [1. General](#1-general-1)
+        - [2. Build Triggers](#2-build-triggers)
+        - [3. Pipeline Definition (the core section)](#3-pipeline-definition-the-core-section)
+            - [Option A — Pipeline script](#option-a--pipeline-script)
+            - [Option B — Pipeline script from SCM (recommended)](#option-b--pipeline-script-from-scm-recommended)
+        - [4. Sample Jenkinsfile](#4-sample-jenkinsfile)
+        - [5. Save and Test](#5-save-and-test)
+    - [Appendix D: Multibranch Pipeline](#appendix-d-multibranch-pipeline) — one job per branch / pull request
+        - [1. General](#1-general-2)
+        - [2. Branch Sources](#2-branch-sources)
+        - [3. Build Configuration](#3-build-configuration)
+        - [4. Scan Multibranch Pipeline Triggers](#4-scan-multibranch-pipeline-triggers)
+        - [5. Orphaned Item Strategy](#5-orphaned-item-strategy)
+        - [6. Other Sections](#6-other-sections)
+        - [7. Save](#7-save)
+    - [Appendix E: Organization Folder](#appendix-e-organization-folder) — every repo of a GitHub organisation
+        - [1. General](#1-general-3)
+        - [2. Projects (Repository Sources)](#2-projects-repository-sources)
+        - [3. Project Recognizers](#3-project-recognizers)
+        - [4. Scan Organization Triggers](#4-scan-organization-triggers)
+        - [5. Orphaned Item Strategy & Child Strategies](#5-orphaned-item-strategy--child-strategies)
+        - [6. Save](#6-save)
+    - [Appendix F: Multi-configuration Project (Matrix)](#appendix-f-multi-configuration-project-matrix) — same build across browsers / OS / JDK
+        - [1. General, Source Code Management, Build Triggers, Build Environment](#1-general-source-code-management-build-triggers-build-environment)
+        - [2. Configuration Matrix (the core section)](#2-configuration-matrix-the-core-section)
+        - [3. Build Steps](#3-build-steps)
+        - [4. Post-build Actions](#4-post-build-actions)
+        - [5. Save and Test](#5-save-and-test-1)
+    - [Appendix G: Folder](#appendix-g-folder) — group jobs and scope credentials
+        - [1. Configuration](#1-configuration)
+        - [2. Folder-scoped Credentials (after saving)](#2-folder-scoped-credentials-after-saving)
+        - [3. Add Jobs](#3-add-jobs)
+    - [Appendix K: Mandatory Fields for Every Job Type (Quick Reference)](#appendix-k-mandatory-fields-for-every-job-type-quick-reference) — what you must enter, select, paste or attach
+        - [K.1 Overview: all job types side by side](#k1-overview-all-job-types-side-by-side)
+        - [K.2 Freestyle project](#k2-freestyle-project)
+        - [K.3 Pipeline](#k3-pipeline)
+        - [K.4 Multibranch Pipeline](#k4-multibranch-pipeline)
+        - [K.5 Organization Folder](#k5-organization-folder)
+        - [K.6 Multi-configuration project (Matrix)](#k6-multi-configuration-project-matrix)
+        - [K.7 Folder](#k7-folder)
+        - [K.8 Options that make other fields mandatory (all job types)](#k8-options-that-make-other-fields-mandatory-all-job-types)
+        - [K.9 Credentials: what to enter, paste or attach](#k9-credentials-what-to-enter-paste-or-attach)
+        - [K.10 One-time Jenkins setup (Part A)](#k10-one-time-jenkins-setup-part-a)
+- **5. Pipelines and schedules**
+    - [Appendix I: The Same Job as a Pipeline](#appendix-i-the-same-job-as-a-pipeline) — Part C rewritten as a Jenkinsfile
+    - [Appendix H: Cron Schedule Cheat Sheet](#appendix-h-cron-schedule-cheat-sheet) — Build periodically / Poll SCM schedules
+- **6. Credentials**
+    - [Appendix J: Credential Types (All Six Explained)](#appendix-j-credential-types-all-six-explained) — what each credential type holds and how to use it
+        - [J.1 Overview](#j1-overview)
+        - [J.2 Fields common to every type](#j2-fields-common-to-every-type)
+        - [J.3 Using credentials in a build step (bindings)](#j3-using-credentials-in-a-build-step-bindings)
+        - [J.4 Username with password](#j4-username-with-password)
+        - [J.5 GitHub App](#j5-github-app)
+        - [J.6 SSH Username with private key](#j6-ssh-username-with-private-key)
+        - [J.7 Secret file](#j7-secret-file)
+        - [J.8 Secret text](#j8-secret-text)
+        - [J.9 Certificate](#j9-certificate)
+        - [J.10 Which type should I create?](#j10-which-type-should-i-create)
+        - [J.11 Rules for credentials](#j11-rules-for-credentials)
+- **7. Build steps: Command Prompt, Playwright and Selenium**
+    - [Appendix L: Command Prompt vs Jenkins "Execute Windows batch command"](#appendix-l-command-prompt-vs-jenkins-execute-windows-batch-command) — why the same commands behave differently
+        - [L.1 The differences at a glance](#l1-the-differences-at-a-glance)
+        - [L.2 The same run, side by side](#l2-the-same-run-side-by-side)
+        - [L.3 What is mandatory in a Jenkins batch step](#l3-what-is-mandatory-in-a-jenkins-batch-step)
+        - [L.4 Making a failure stop the step](#l4-making-a-failure-stop-the-step)
+        - [L.5 Turning a working Command Prompt command into a Jenkins step](#l5-turning-a-working-command-prompt-command-into-a-jenkins-step)
+        - [L.6 "Works in Command Prompt, fails in Jenkins": quick lookup](#l6-works-in-command-prompt-fails-in-jenkins-quick-lookup)
+        - [L.7 In a Pipeline (bat steps)](#l7-in-a-pipeline-bat-steps)
+    - [Appendix N: Execute Windows batch command, Playwright vs Selenium](#appendix-n-execute-windows-batch-command-playwright-vs-selenium) — setup, code and flow side by side
+        - [N.1 Execute Windows batch command for Playwright](#n1-execute-windows-batch-command-for-playwright)
+        - [N.2 Execute Windows batch command for Selenium](#n2-execute-windows-batch-command-for-selenium)
+        - [N.3 Side by side](#n3-side-by-side)
+        - [N.4 Rules that are the same for both](#n4-rules-that-are-the-same-for-both)
+- **8. Selenium**
+    - [Appendix M: Selenium Sample (Java + Maven + TestNG)](#appendix-m-selenium-sample-java--maven--testng) — complete Selenium project and job
+        - [M.1 Sample data for this appendix](#m1-sample-data-for-this-appendix)
+        - [M.2 Playwright vs Selenium on Jenkins](#m2-playwright-vs-selenium-on-jenkins)
+        - [M.3 Project files](#m3-project-files)
+        - [M.4 Test code](#m4-test-code)
+        - [M.5 Run locally first (Command Prompt)](#m5-run-locally-first-command-prompt)
+        - [M.6 One-time Jenkins setup for Java projects](#m6-one-time-jenkins-setup-for-java-projects)
+        - [M.7 Freestyle job for Selenium](#m7-freestyle-job-for-selenium)
+        - [M.8 The same job as a Pipeline (Jenkinsfile)](#m8-the-same-job-as-a-pipeline-jenkinsfile)
+        - [M.9 Running every browser: Multi-configuration (Matrix) job](#m9-running-every-browser-multi-configuration-matrix-job)
+        - [M.10 Mandatory checklist: Selenium Freestyle job](#m10-mandatory-checklist-selenium-freestyle-job)
+        - [M.11 Command Prompt vs Jenkins for Maven](#m11-command-prompt-vs-jenkins-for-maven)
+        - [M.12 Selenium on Jenkins: errors and fixes](#m12-selenium-on-jenkins-errors-and-fixes)
 
 ---
 
@@ -88,10 +209,14 @@ Do these once per Jenkins installation. Every job after that reuses them.
 **Where:** a PowerShell window on the PC that runs Jenkins.
 
 ```powershell
-java -version                                   # Java 21 for current Jenkins
-node -v                                         # v24.x for this project
-git --version                                   # any recent version
-Test-NetConnection github.com -Port 443         # TcpTestSucceeded : True
+# Java version: Jenkins itself runs on Java; expect 21.x
+java -version
+# Node.js version: npm/npx come with it; expect v24.x for this project
+node -v
+# Git version: Jenkins checks code out with git.exe; any recent version is fine
+git --version
+# Can this PC open a connection to GitHub on port 443? Expect "TcpTestSucceeded : True"
+Test-NetConnection github.com -Port 443
 ```
 
 | Check | Expected | Why |
@@ -106,6 +231,11 @@ Test-NetConnection github.com -Port 443         # TcpTestSucceeded : True
 **Where:** PowerShell or Command Prompt, in the folder containing `jenkins.war`.
 
 ```bat
+REM java                                              : start the Java runtime
+REM -Dhudson.model.DirectoryBrowserSupport.CSP=""       : empty Content Security Policy, so the
+REM                                                       Playwright HTML report's JavaScript can run
+REM -jar jenkins.war                                    : run Jenkins from the jenkins.war file
+REM                                                       (dashboard at http://localhost:8080/)
 java -Dhudson.model.DirectoryBrowserSupport.CSP="" -jar jenkins.war
 ```
 
@@ -157,8 +287,13 @@ The dialog first asks you to **Select a type of credential** (six types), then *
 **Pick by what your network allows.** Run in PowerShell on the Jenkins PC:
 
 ```powershell
-git ls-remote https://github.com/<owner>/Paimana_Dev.git   # works → Option A (HTTPS)
-ssh -T git@github.com                                      # "Hi <user>!" → Option B (SSH)
+# Ask GitHub for the repo's branch list over HTTPS.
+# Lists refs/heads/master → HTTPS works → use Option A
+git ls-remote https://github.com/<owner>/Paimana_Dev.git
+
+# Log in to GitHub over SSH (no shell is opened).
+# Prints "Hi <user>! You've successfully authenticated" → SSH works → use Option B
+ssh -T git@github.com
 ```
 
 If HTTPS fails with `Failed to connect to github.com port 443 ... Could not connect to server` but SSH says `Hi <user>!` (SSH sent over port 443 by `%USERPROFILE%\.ssh\config`), use **Option B**.
@@ -192,6 +327,8 @@ Repository URL in the job (Step 11): `https://github.com/<owner>/Paimana_Dev.git
 Show the **private** key so you can copy it:
 
 ```bat
+REM Print the PRIVATE key file to the screen so you can copy it into Jenkins.
+REM %USERPROFILE% = C:\Users\<you>; the file WITHOUT .pub is the private key
 type %USERPROFILE%\.ssh\id_ed25519
 ```
 
@@ -261,7 +398,10 @@ If you started Jenkins without the `-D...CSP=""` option, set it at runtime. It l
 2. Paste and click **Run**:
 
    ```groovy
+   // Set Jenkins's Content Security Policy for archived files to empty,
+   // so the Playwright report's JavaScript is allowed to run (until Jenkins restarts)
    System.setProperty("hudson.model.DirectoryBrowserSupport.CSP", "")
+   // Read the setting back and print it; "CSP is now: []" means it is empty
    println("CSP is now: [" + System.getProperty("hudson.model.DirectoryBrowserSupport.CSP") + "]")
    ```
 
@@ -277,7 +417,7 @@ Jenkins builds whatever is in the Git repository, so the project must already ha
 
 **Where:** your project folder, e.g. `C:\Users\shiva\OneDrive\JavaSelenium\Paimana_Dev`.
 
-**7a. `package.json` scripts** (needs `cross-env` in devDependencies)
+**7a. `package.json` scripts** (needs `cross-env` in devDependencies). JSON doesn't allow comments, so each line is explained in the table under the block.
 
 ```json
 "scripts": {
@@ -297,10 +437,17 @@ Jenkins builds whatever is in the Git repository, so the project must already ha
 ```js
 /** Headless or visible windows. Priority: HEADLESS env var > CI > visible. */
 function resolveHeadless() {
+  // Read the HEADLESS variable (set by cross-env or Jenkins), remove spaces, make it lower case.
+  // "?." means: if HEADLESS isn't set, value is undefined instead of an error
   const value = process.env.HEADLESS?.trim().toLowerCase();
+  // HEADLESS=true → run without windows
   if (value === 'true') return true;
+  // HEADLESS=false → show browser windows
   if (value === 'false') return false;
+  // Any other non-empty value is a typo: stop with a clear message
   if (value) throw new Error(`HEADLESS must be 'true' or 'false', got '${process.env.HEADLESS}'`);
+  // HEADLESS not set: headless when CI is set (build server), visible otherwise.
+  // "!!" turns the text into true/false
   return !!process.env.CI;
 }
 
@@ -309,21 +456,30 @@ function resolveHeadless() {
  * WORKERS can be a whole number (4) or a percentage of CPU cores (50%).
  */
 function resolveWorkers() {
+  // Read the WORKERS variable and remove stray spaces (batch "set" keeps trailing spaces)
   const value = process.env.WORKERS?.trim();
+  // Not set: 1 worker on CI, otherwise undefined = Playwright chooses (half the CPU cores)
   if (!value) return process.env.CI ? 1 : undefined;
-  if (/^\d+%$/.test(value)) return value; // "50%" stays text
-  if (/^\d+$/.test(value)) return Number(value); // "4" becomes the number 4
+  // Digits followed by % (e.g. "50%"): Playwright accepts this as text
+  if (/^\d+%$/.test(value)) return value;
+  // Digits only (e.g. "4"): convert the text "4" to the number 4, which Playwright requires
+  if (/^\d+$/.test(value)) return Number(value);
+  // Anything else (e.g. "four", "4x"): stop with a clear message
   throw new Error(
     `WORKERS must be a number like 4 or a percentage like 50%, got '${process.env.WORKERS}'`,
   );
 }
 
 export default defineConfig({
+  // How many tests run at the same time (from the function above)
   workers: resolveWorkers(),
+  // Retry each failed test twice on CI, never on your PC
   retries: process.env.CI ? 2 : 0,
-  reporter: [['list'], ['html', { open: 'never' }]], // writes playwright-report/
+  // "list" prints progress in the console; "html" writes playwright-report/ (not opened automatically)
+  reporter: [['list'], ['html', { open: 'never' }]],
+  // Headless or visible, from the function above. Your other "use" settings stay as they are
   use: { headless: resolveHeadless() /* ...rest unchanged */ },
-  // ...rest unchanged
+  // ...rest of your config unchanged (testDir, projects, etc.)
 });
 ```
 
@@ -338,10 +494,15 @@ export default defineConfig({
 **7c. Test locally, then push**
 
 ```powershell
+# Clean install of the exact package versions in package-lock.json (same as Jenkins will do)
 npm ci
-npm run test:headless        # all tests should pass
+# Run all tests without windows; they should all pass before you push
+npm run test:headless
+# Stage every change, including new and deleted files
 git add -A
+# Save the staged changes as a commit with a message
 git commit -m "Make project Jenkins-ready"
+# Upload the commit to GitHub's master branch, where Jenkins fetches from
 git push origin master
 ```
 
@@ -352,9 +513,15 @@ git push origin master
 The job in Part C runs exactly this, in the Jenkins workspace (`C:\Users\shiva\.jenkins\workspace\Paimana_Dev`):
 
 ```bat
+REM Run 4 tests in parallel (read by resolveWorkers() in the config). No spaces around "="
 set WORKERS=4
+REM Install the exact package versions from package-lock.json into the workspace
+REM ("call" is required before npm/npx in a batch file, or the step stops after this line)
 call npm ci
+REM Download the browsers that match this Playwright version (quick if already downloaded)
 call npx playwright install
+REM Run the "test:headed" script from package.json: all tests, visible maximized windows.
+REM This is the last line, so its exit code decides SUCCESS (0) or FAILURE (not 0)
 call npm run test:headed
 ```
 
@@ -375,7 +542,7 @@ call npm run test:headed
 
 ## Part C: Create the Freestyle Job
 
-This part creates a **Freestyle project**, the classic job type configured entirely through Jenkins's web form. Every field below uses the sample data; for the full list of Freestyle fields, including ones not used here, see [Appendix B](#appendix-b-freestyle-project-all-fields).
+This part creates a **Freestyle project**, the classic job type configured entirely through Jenkins's web form. For a Selenium (Java + Maven + TestNG) project, see [Appendix M](#appendix-m-selenium-sample-java--maven--testng). Every field below uses the sample data; for the full list of Freestyle fields, including ones not used here, see [Appendix B](#appendix-b-freestyle-project-all-fields).
 
 ### Step 9: Create the Job
 
@@ -459,22 +626,35 @@ Cron format: [Appendix H](#appendix-h-cron-schedule-cheat-sheet).
 | Advanced → ERRORLEVEL to set build unstable | *(blank)* | ⬜ Optional | Blank: any non-zero exit code (failed tests) fails the build. |
 
 ```bat
+REM Run 4 tests in parallel (read by resolveWorkers() in the config). No spaces around "="
 set WORKERS=4
+REM Install the exact package versions from package-lock.json into the workspace
+REM ("call" is required before npm/npx in a batch file, or the step stops after this line)
 call npm ci
+REM Download the browsers that match this Playwright version (quick if already downloaded)
 call npx playwright install
+REM Run the "test:headed" script from package.json: all tests, visible maximized windows.
+REM This is the last line, so its exit code decides SUCCESS (0) or FAILURE (not 0)
 call npm run test:headed
 ```
 
-Line-by-line reasons are in [Step 8](#step-8-know-what-the-build-will-run).
+Line-by-line reasons are in [Step 8](#step-8-know-what-the-build-will-run). How this differs from typing the same commands in Command Prompt, and which parts are mandatory: [Appendix L](#appendix-l-command-prompt-vs-jenkins-execute-windows-batch-command). Playwright and Selenium batch steps side by side: [Appendix N](#appendix-n-execute-windows-batch-command-playwright-vs-selenium).
 
 **Variant: the project reads git-ignored env files.** With the *Secret file* binding from Step 13 (`ENV_FILE`), copy the file into place before the tests:
 
 ```bat
+REM Run 4 tests in parallel (read by resolveWorkers() in the config)
 set WORKERS=4
+REM Create the "env" folder if the checkout doesn't have it (it's git-ignored)
 if not exist env mkdir env
+REM Copy the secret file from Jenkins (path in %ENV_FILE%, shown as **** in the log)
+REM to where the config reads it. /Y = overwrite without asking
 copy /Y "%ENV_FILE%" env\.env.dev
+REM Install the exact package versions from package-lock.json
 call npm ci
+REM Download browsers matching this Playwright version
 call npx playwright install
+REM Run all tests with visible windows; last line = build result
 call npm run test:headed
 ```
 
@@ -562,9 +742,13 @@ Browser windows open maximized on the screen while the tests run.
 Jenkins builds GitHub, not your local folder. After any change:
 
 ```powershell
-npm run test:headless              # check locally first
+# Run all tests locally without windows first; push only if they pass
+npm run test:headless
+# Stage every change (new, changed and deleted files)
 git add -A
+# Save the staged changes as a commit
 git commit -m "Describe the change"
+# Upload to GitHub; Jenkins builds what is on GitHub, not your local folder
 git push origin master
 ```
 
@@ -787,8 +971,11 @@ All triggers are optional; without any, the job only runs when started manually.
 Example shell step:
 
 ```bash
+# Clean install of the exact versions in package-lock.json
 npm ci
+# Run the "test" script from package.json
 npm test
+# Run the "build" script from package.json (e.g. compile or bundle the app)
 npm run build
 ```
 
@@ -862,28 +1049,41 @@ Same as the Freestyle job (Step 12): *Build periodically*, *Poll SCM*, *GitHub h
 ### 4. Sample Jenkinsfile
 
 ```groovy
+// Start of a Declarative Pipeline (mandatory root block)
 pipeline {
+    // Run on any available Jenkins machine (agent)
     agent any
 
+    // Job-wide settings
     options {
+        // Prefix every console line with the time (Timestamper plugin)
         timestamps()
+        // Keep only the last 20 builds, to save disk space
         buildDiscarder(logRotator(numToKeepStr: '20'))
     }
 
+    // The ordered phases of the build
     stages {
         stage('Checkout') {
+            // Fetch the same repository and commit the Jenkinsfile came from
             steps { checkout scm }
         }
         stage('Build') {
+            // Linux/macOS shell: install packages, then run the "build" script
+            // ("&&" = run the second command only if the first succeeded)
             steps { sh 'npm ci && npm run build' }
         }
         stage('Test') {
+            // Run the "test" script from package.json
             steps { sh 'npm test' }
         }
     }
 
+    // Runs after all stages
     post {
+        // Always: publish JUnit XML results; don't fail if none exist
         always  { junit allowEmptyResults: true, testResults: 'reports/*.xml' }
+        // Only when the build failed: print a message in the console
         failure { echo 'Build failed!' }
     }
 }
@@ -1069,7 +1269,9 @@ Same fields and rules as [Part C](#part-c-create-the-freestyle-job).
 Example:
 
 ```bash
+# Print which combination this run is ($BROWSER and $JDK_VERSION come from the matrix axes)
 echo "Testing on $BROWSER with Java $JDK_VERSION"
+# Run Maven tests, passing the browser as a system property (-Dbrowser=chrome, etc.)
 mvn test -Dbrowser=$BROWSER
 ```
 
@@ -1136,48 +1338,66 @@ MINUTE  HOUR  DAY-OF-MONTH  MONTH  DAY-OF-WEEK
 The Freestyle job from Part C, written as a Jenkinsfile. Commit it as `Jenkinsfile` at the repository root, then create a **Pipeline** job ([Appendix C](#appendix-c-pipeline)) with **Definition: Pipeline script from SCM**, the same repository, credential and branch, and **Script Path** `Jenkinsfile`.
 
 ```groovy
+// Start of a Declarative Pipeline (mandatory root block)
 pipeline {
+    // Run on any available Jenkins machine (here: your Windows PC)
     agent any
 
+    // Job-wide settings (replace the Freestyle checkboxes)
     options {
-        timestamps()                                   // Timestamper plugin
+        // Time on every console line (Timestamper plugin)
+        timestamps()
+        // Keep only the last 20 builds (= Discard old builds → 20)
         buildDiscarder(logRotator(numToKeepStr: '20'))
+        // Abort the build after 30 minutes (= Terminate a build if it's stuck)
         timeout(time: 30, unit: 'MINUTES')
+        // Never run two builds of this job at the same time
         disableConcurrentBuilds()
     }
 
+    // Environment variables for every step (= set WORKERS=4)
     environment {
-        WORKERS = '4'                                  // read by resolveWorkers()
+        // 4 tests in parallel; read by resolveWorkers() in the config
+        WORKERS = '4'
     }
 
+    // The ordered phases (shown as columns in Stage View)
     stages {
         stage('Install') {
             steps {
+                // Windows batch: install exact package versions (no "call" needed: one command per bat)
                 bat 'npm ci'
+                // Download browsers matching this Playwright version
                 bat 'npx playwright install'
             }
         }
         stage('Test') {
             steps {
+                // Run all tests with visible windows; a non-zero exit code fails the build
                 bat 'npm run test:headed'
             }
         }
     }
 
+    // Runs after the stages
     post {
+        // Always, even when tests failed: archive the HTML report
         always {
             publishHTML(target: [
-                reportDir            : 'playwright-report',
-                reportFiles          : 'index.html',
-                reportName           : 'Playwright Report',
-                keepAll              : true,
-                alwaysLinkToLastBuild: false,
-                allowMissing         : true,
+                reportDir            : 'playwright-report', // folder Playwright writes the report to
+                reportFiles          : 'index.html',        // page opened by the report link
+                reportName           : 'Playwright Report', // link name in the job's left menu
+                keepAll              : true,                // keep a report for every build
+                alwaysLinkToLastBuild: false,               // job link shows the last successful build
+                allowMissing         : true,                // no extra error if tests never ran
             ])
         }
+        // Only when the build failed: send an e-mail (needs the SMTP setup from Step 5)
         failure {
             mail to: 'qa-team@example.com',
+                 // e.g. "FAILED: Paimana_Dev #12"
                  subject: "FAILED: ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+                 // Link straight to the build's console log
                  body: "See ${env.BUILD_URL}console"
         }
     }
@@ -1303,6 +1523,12 @@ For a site behind a browser sign-in pop-up (HTTP Basic Auth), bind a second cred
 Click **Test Connection**: success shows the remaining API rate limit. If Jenkins rejects the key format, convert it to PKCS#8 and paste the converted file:
 
 ```bat
+REM openssl pkcs8              : convert a private key to the PKCS#8 format Jenkins expects
+REM -topk8                      : output PKCS#8
+REM -inform PEM / -outform PEM  : input and output are text (PEM) files
+REM -in downloaded-key.pem      : the key downloaded from GitHub
+REM -out converted-key.pem      : the new file to paste into Jenkins
+REM -nocrypt                    : don't add a password to the converted key
 openssl pkcs8 -topk8 -inform PEM -outform PEM -in downloaded-key.pem -out converted-key.pem -nocrypt
 ```
 
@@ -1327,11 +1553,15 @@ In the job: Repository URL `https://github.com/<owner>/Paimana_Dev.git`, Credent
 **A separate key just for Jenkins (recommended):**
 
 ```bat
-REM New key with no passphrase, used only by Jenkins
+REM Create a new key used only by Jenkins:
+REM   -t ed25519        key type (modern, short, secure)
+REM   -C "..."          a label stored in the key, to recognise it on GitHub
+REM   -f "..."          where to save it (two files: jenkins_ed25519 and jenkins_ed25519.pub)
+REM   -N ""             empty passphrase, so Jenkins can use it without typing one
 ssh-keygen -t ed25519 -C "jenkins-paimana" -f "%USERPROFILE%\.ssh\jenkins_ed25519" -N ""
-REM Copy the PUBLIC key, then add it on GitHub as a read-only Deploy key of the repo
+REM Copy the PUBLIC key (.pub) to the clipboard ("| clip"); add it on GitHub as a read-only Deploy key
 type %USERPROFILE%\.ssh\jenkins_ed25519.pub | clip
-REM Show the PRIVATE key to paste into Jenkins
+REM Print the PRIVATE key (no .pub) to paste into the Jenkins credential
 type %USERPROFILE%\.ssh\jenkins_ed25519
 ```
 
@@ -1355,7 +1585,9 @@ A deploy key gives read access to **one** repository only; GitHub won't accept t
 3. **Build Steps**: copy it into place before the tests (see the variant in [Step 14](#step-14-build-steps)):
 
    ```bat
+   REM Create the "env" folder if it doesn't exist (the checkout doesn't have it: git-ignored)
    if not exist env mkdir env
+   REM Copy the secret file (its temporary path is in %ENV_FILE%) to env\.env.dev; /Y = overwrite
    copy /Y "%ENV_FILE%" env\.env.dev
    ```
 
@@ -1599,6 +1831,868 @@ Every type also needs **Scope** (✅, Select: *Global*). **ID** and **Descriptio
 | ↳ Use SMTP Authentication | User Name + Password | ⚠️ (when ticked) | Enter | Gmail address + app password |
 | ↳ Use TLS + SMTP Port | Port | ⚠️ (when ticked) | Tick + Enter | `587` |
 | Start command or Script Console | Report CSP setting | ⚠️ (to view Playwright reports) | Enter / Paste | `-Dhudson.model.DirectoryBrowserSupport.CSP=""` |
+
+## Appendix L: Command Prompt vs Jenkins "Execute Windows batch command"
+
+The same commands behave differently when you type them in **Command Prompt (cmd)** and when Jenkins runs them in an **Execute Windows batch command** build step. Jenkins saves the step as a temporary `.bat` file (`jenkins1234567890.bat`) and runs it with `cmd /c call ...`, so **batch-file rules** apply, not typing rules. Most "works on my PC, fails on Jenkins" problems come from the differences below.
+
+### L.1 The differences at a glance
+
+| Topic | Command Prompt (you type it) | Jenkins batch step | What to do in Jenkins |
+|---|---|---|---|
+| **Starting folder** | Wherever you `cd` to, e.g. `D:\Projects\paimana` | Always the job workspace, e.g. `C:\Users\shiva\.jenkins\workspace\Playwright_7Dec2026` | Don't `cd` to your local folder. Use relative paths (`.env`, `tests\...`) |
+| **Which code** | Your local files, **including unsaved, uncommitted and unpushed changes** | A fresh checkout from GitHub: **only what you pushed** | `git push` before **Build Now**; check the `Commit message:` line in the console |
+| **`node_modules`** | Already installed (you ran `npm install` once) | **Missing**: it's in `.gitignore`, so the checkout doesn't have it | `call npm ci` first. Without it: `Cannot find module '@playwright/test'` |
+| **Git-ignored files** (`.env`, `env\.env.*`, `playwright\.auth\*.json`) | Present on your PC | **Missing** from the checkout | Store as a *Secret file* credential and `copy` it into place (Appendix J.7) |
+| **Browsers** | Downloaded in `%LOCALAPPDATA%\ms-playwright` | Same folder if Jenkins runs as your Windows user | `call npx playwright install` (fast when already cached) |
+| **`npm` / `npx` lines** | Work without `call` | Without `call`, the step **stops after the first** `npm`/`npx` line, because they are `.cmd` files | Put `call` before every `npm` and `npx` |
+| **`%` sign** | A single `%` is usually kept as typed | A single `%` starts a variable: `set WORKERS=50%` becomes `50` | Write `%%` for a literal `%` (`50%%`, `%%40` in URLs) |
+| **Variables** | `%USERNAME%`, `%USERPROFILE%`, anything you `set` | The same, **plus** Jenkins's own: `%WORKSPACE%`, `%BUILD_NUMBER%`, `%JOB_NAME%`, `%BUILD_URL%`, and credential bindings | Read bindings as `%VARIABLE%`; Playwright code reads `process.env.VARIABLE` |
+| **Secrets** | Typed or read from your local `.env` | From credential bindings; shown as `****` in the log | Never `echo` a secret; never put it in the command text |
+| **`CI` variable** | Usually not set | May be set by your Jenkins setup (check with `echo %CI%` in a step) | If set, configs using `process.env.CI` switch to headless, 1 worker and retries; override with `HEADLESS` / `WORKERS` (Step 7b) |
+| **Questions / prompts** | You answer them (`Y/N`, `yes/no`, wizards) | Nobody can answer: the build **hangs** until it times out | Only non-interactive commands: `npm ci`, not `npm init playwright`; no `pause`, no `set /p` |
+| **Errors in the middle** | You see them and stop | The step **keeps going** to the next line | Add `\|\| exit /b 1` after lines that must not fail (L.4) |
+| **Pass / fail** | You read the output | The build result = **exit code of the LAST line** (0 = SUCCESS, anything else = FAILURE) | The test command must be the last line, or exit explicitly |
+| **Visible browser (`--headed`)** | Opens on your desktop | Opens only if Jenkins was started from your logged-in desktop session; as a Windows service there is no screen | Start Jenkins from your session (Step 2), or run headless |
+| **Output** | In the window | **Console Output** of the build | Read it from the top; fix the first error |
+| **HTML report** | `npx playwright show-report` | Archived by the *Publish HTML reports* post-build action | Step 15 |
+| **Time limit** | None | *Terminate a build if it's stuck* (Step 13) | Set it, so a hung browser doesn't block Jenkins |
+| **Comments** | `::` or `REM` | `::` or `REM` (both work in batch) | — |
+| **Windows user** | You | The user who started Jenkins (`Running as SYSTEM` in the log is Jenkins's internal identity, not the Windows account) | Same user → same `PATH`, `.ssh`, git settings and browser cache |
+
+### L.2 The same run, side by side
+
+**Command Prompt (your PC):**
+
+```bat
+:: 1. Go to the project
+cd /d D:\Projects\paimana
+:: 2. Packages already installed once with npm install, .env already in the folder
+:: 3. Run the test
+npx playwright test --project=chromium --headed
+```
+
+**Jenkins: Execute Windows batch command** (the step that passed in this guide's worked example):
+
+```bat
+REM Copy the .env file stored in Jenkins (Secret file binding; its temporary path is in %ENV_FILE%,
+REM shown as **** in the log) to the workspace root, where playwright.config.ts reads it.
+REM /Y = overwrite an existing .env without asking
+copy /Y "%ENV_FILE%" .env
+REM Install the exact package versions from package-lock.json into node_modules
+REM ("call" is required before npm/npx in a batch file, or the step stops after this line)
+call npm ci
+REM Download the browsers that match this Playwright version (quick if already downloaded)
+call npx playwright install
+REM Run the tests: only the "chromium" project from the config, with visible windows.
+REM Last line, so its exit code is the build result: 0 = all passed = SUCCESS, otherwise FAILURE
+call npx playwright test --project=chromium --headed
+```
+
+| Line in Jenkins | Equivalent on your PC | Why Jenkins needs it |
+|---|---|---|
+| *(no `cd`)* | `cd /d D:\Projects\paimana` | Jenkins already starts in the workspace, where the checkout is |
+| `copy /Y "%ENV_FILE%" .env` | *(nothing: `.env` is already there)* | `.env` is git-ignored, so the checkout lacks it; the *Secret file* binding provides it |
+| `call npm ci` | *(nothing: you installed once)* | `node_modules` is git-ignored too |
+| `call npx playwright install` | *(nothing: browsers already downloaded)* | Safety net after a Playwright version change |
+| `call npx playwright test ...` | `npx playwright test ...` | Same command, plus `call` |
+
+### L.3 What is mandatory in a Jenkins batch step
+
+| Item | Status | Why | Example |
+|---|---|---|---|
+| `call` before every `npm` / `npx` line | ✅ Mandatory | Otherwise only the first `npm`/`npx` line runs | `call npm ci` |
+| `call npm ci` (or `call npm install`) before the tests | ✅ Mandatory | The checkout has no `node_modules` | `call npm ci` |
+| `package-lock.json` committed in Git | ✅ Mandatory for `npm ci` | `npm ci` refuses to run without it | `git add package-lock.json` |
+| The test command | ✅ Mandatory | Without it the build "succeeds" with no tests run | `call npx playwright test` |
+| Test command (or an explicit `exit`) as the **last** line | ✅ Mandatory | The last line's exit code decides SUCCESS/FAILURE | Don't put `del .env` or `echo done` after the tests |
+| Copy the git-ignored env file into place | ⚠️ Conditionally mandatory | Needed when `playwright.config.ts` reads `.env` or `env\.env.*` | `copy /Y "%ENV_FILE%" .env` |
+| Copy target matches the config's dotenv path | ⚠️ Conditionally mandatory | Wrong place → `injected env (0)` and empty pages | Check with `findstr /n "dotenv" playwright.config.ts` |
+| `%%` for a literal `%` | ⚠️ Conditionally mandatory | Only when the command contains `%` | `set WORKERS=50%%` |
+| `call npx playwright install` | 🔶 Practically required | First build, and after every Playwright upgrade | `call npx playwright install` |
+| `\|\| exit /b 1` after setup lines | ⬜ Optional (recommended) | Stops at a failed install instead of running tests on a broken setup | `call npm ci \|\| exit /b 1` |
+| No `cd` to a local folder, no `pause`, no prompts | ✅ Mandatory | A local path skips the checkout; `pause` and prompts hang the build | — |
+
+### L.4 Making a failure stop the step
+
+A batch step does **not** stop when a line fails; it runs the next line, and only the last line's exit code counts. So a failed `npm ci` followed by a test run that happens to exit 0 would still show SUCCESS, and a passing test followed by a failing `del` would show FAILURE.
+
+```bat
+:: Stop the step (and fail the build) as soon as a setup line fails.
+:: "||" runs the right-hand part only if the left-hand command failed;
+:: "exit /b 1" ends the batch step with error code 1 (= build FAILURE)
+
+:: Put the env file in place; stop if the copy fails
+copy /Y "%ENV_FILE%" .env || exit /b 1
+:: Install packages; stop if npm ci fails (e.g. no package-lock.json)
+call npm ci || exit /b 1
+:: Install browsers; stop if the download fails
+call npx playwright install || exit /b 1
+:: Last line: its exit code is the build result (0 = all tests passed)
+call npx playwright test --project=chromium --headed
+```
+
+`||` means "run the next part only if the previous command failed"; `exit /b 1` ends the step with failure code 1.
+
+If you must clean up after the tests, keep the test result and return it at the end:
+
+```bat
+:: Run the tests
+call npx playwright test --project=chromium --headed
+:: Save the tests' exit code (0 = passed) before another command overwrites %ERRORLEVEL%
+set TEST_RESULT=%ERRORLEVEL%
+:: Clean up: delete the copied secret file from the workspace
+del .env
+:: End the step with the TESTS' exit code, not del's, so the build result is correct
+exit /b %TEST_RESULT%
+```
+
+### L.5 Turning a working Command Prompt command into a Jenkins step
+
+1. Remove any `cd` to your own folders; paths become relative to the workspace.
+2. Push your latest changes; Jenkins builds GitHub, not your folder.
+3. Add `call npm ci` (and `call npx playwright install`) before the tests.
+4. For every git-ignored file the tests need, add a *Secret file* binding and a `copy` line (target path = what the config reads).
+5. Put `call` before every `npm` and `npx`.
+6. Double every literal `%`.
+7. Remove anything interactive (`pause`, `set /p`, wizards, commands that ask `yes/no`).
+8. Make the test command the last line, or use `|| exit /b 1` / `exit /b %TEST_RESULT%`.
+9. Replace typed passwords with credential bindings (`%APP_USER%`, `%APP_PASS%`).
+10. Run **Build Now** and read **Console Output** from the top.
+
+### L.6 "Works in Command Prompt, fails in Jenkins": quick lookup
+
+| Jenkins console shows | Cause (difference from L.1) | Fix |
+|---|---|---|
+| `Cannot find module '@playwright/test'` (with `npm-cache\_npx\...` in the stack) | No `node_modules` in the workspace; `npx` downloaded a temporary Playwright | `call npm ci` before the tests |
+| Only the first `npm`/`npx` line runs, then the step ends | Missing `call` | `call` before each `npm`/`npx` |
+| `injected env (0) from .env`, then empty title / page / login fails | Env file missing or copied to the wrong path | Secret file + `copy` to the path in the config's `dotenv.config(...)` |
+| `BASE_URL is missing in env/.env.dev` | Same: git-ignored env file not provided | Same |
+| `npm ci` error: *can only install with an existing package-lock.json* | `package-lock.json` not pushed | Commit and push it |
+| Tests run old code | Changes not pushed | `git push`, check `Commit message:` in the console |
+| `set WORKERS=50` though `50%` was typed | `%` rule in batch files | `50%%` |
+| Build hangs until the timeout | A prompt or `pause` waiting for input, or headed browser without a desktop | Remove prompts; start Jenkins from your session or run headless |
+| `'npm' is not recognized` | Node not on `PATH` for the Windows user running Jenkins, or Jenkins started before Node was installed | Install Node for that user; restart Jenkins |
+| Tests passed but build is FAILURE (or the reverse) | The last line's exit code isn't the test result | L.4 |
+| Runs headless / 1 worker on Jenkins, headed / 4 workers locally | `CI` is set on Jenkins | `HEADLESS` / `WORKERS` switches (Step 7b) |
+
+### L.7 In a Pipeline (`bat` steps)
+
+In a Jenkinsfile each `bat '...'` is its own small batch file, so:
+
+| Freestyle batch step | Pipeline |
+|---|---|
+| One step, many lines | One `bat` per command (or a multi-line `bat '''...'''`) |
+| `call` needed before `npm`/`npx` | Not needed when each `bat` holds one command; needed inside a multi-line `bat '''...'''` |
+| `%%` for a literal `%` | Still `%%` inside `bat` |
+| Failure of a middle line doesn't stop the step | Each `bat` that exits non-zero **stops the pipeline** at once |
+| Secret file binding in **Environment** | `withCredentials([file(credentialsId: 'paimana-dotenv-dev', variable: 'ENV_FILE')]) { bat 'copy /Y "%ENV_FILE%" .env' }` |
+
+## Appendix M: Selenium Sample (Java + Maven + TestNG)
+
+The same Freestyle job as Part C, but for a **Selenium WebDriver** project written in Java, built with **Maven** and run with **TestNG**. Everything else in this guide (credentials, triggers, e-mail, troubleshooting order) applies unchanged.
+
+### M.1 Sample data for this appendix
+
+| Item | Sample value |
+|---|---|
+| Job name | `Paimana_Selenium` |
+| Repository | `https://github.com/<owner>/Paimana_Selenium.git` |
+| Stack | Java 21 (JDK), Maven 3.9, Selenium 4, TestNG 7 |
+| Browsers | Chrome, Edge, Firefox installed on the Jenkins PC |
+| Jenkins tool names | JDK `JDK21`, Maven `Maven3` |
+| Login credential (Appendix J.4) | `paimana-dev-login` → variables `APP_USER`, `APP_PASS` |
+
+### M.2 Playwright vs Selenium on Jenkins
+
+| Topic | Playwright (Part C) | Selenium (this appendix) |
+|---|---|---|
+| Language / runner | TypeScript or JavaScript, `@playwright/test` | Java, TestNG (or JUnit) |
+| Build tool | npm (`package.json`, `package-lock.json`) | Maven (`pom.xml`) |
+| Must be installed on the Jenkins PC | Node.js | **JDK** and **Maven** (configured under **Manage Jenkins → Tools**) |
+| Install dependencies | `call npm ci` | Automatic: Maven downloads them on `mvn test` into `%USERPROFILE%\.m2\repository` |
+| Browsers | Downloaded by `npx playwright install` | Real installed Chrome / Edge / Firefox |
+| Browser drivers | Not needed | `chromedriver` etc., downloaded automatically by **Selenium Manager** (Selenium 4.6+) on first use; needs internet once |
+| Run command | `call npx playwright test` | `call mvn -B clean test` |
+| Settings from the command line | Environment variables (`HEADLESS`, `WORKERS`) | Java system properties (`-Dbrowser=edge -Dheadless=true`) |
+| Results file for Jenkins | `playwright-report\index.html` | `target\surefire-reports\TEST-*.xml` (JUnit format) + `emailable-report.html` |
+| Post-build actions | Publish HTML reports | **Publish JUnit test result report** + Publish HTML reports + Archive the artifacts (screenshots) |
+| Screenshots on failure | Built in (`screenshot: 'only-on-failure'`) | You write it (`BaseTest.tearDown`, M.4) |
+| Failed tests make the build | FAILURE | FAILURE, or UNSTABLE (yellow) with `-Dmaven.test.failure.ignore=true` |
+
+### M.3 Project files
+
+**Folder layout**
+
+```text
+Paimana_Selenium/
+├── pom.xml                         # Maven: dependencies, Java version, how to run tests
+├── testng.xml                      # TestNG: which test classes form the suite
+├── .gitignore                      # keeps target/ and .env out of Git
+└── src/
+    └── test/
+        └── java/
+            └── tests/
+                ├── BaseTest.java       # opens and closes the browser for every test
+                └── HomePageTest.java   # the actual test
+```
+
+**`.gitignore`**
+
+```gitignore
+# Maven build output: compiled classes, reports, screenshots (recreated on every run)
+target/
+# Local secrets
+.env
+# IDE files
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+```
+
+**`pom.xml`**
+
+Check [Maven Central](https://central.sonatype.com) for the newest versions and update the three version numbers in `<properties>`.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Root element of every Maven project file -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <!-- POM format version: always 4.0.0 -->
+  <modelVersion>4.0.0</modelVersion>
+
+  <!-- The project's identity: organisation, name, version -->
+  <groupId>com.paimana</groupId>
+  <artifactId>paimana-selenium</artifactId>
+  <version>1.0.0</version>
+
+  <properties>
+    <!-- Compile for Java 21 (must match the JDK in Jenkins) -->
+    <maven.compiler.release>21</maven.compiler.release>
+    <!-- Read and write source files as UTF-8 (avoids garbled ₹ and Hindi text) -->
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <!-- Library versions in one place: update these to the latest -->
+    <selenium.version>4.27.0</selenium.version>
+    <testng.version>7.10.2</testng.version>
+    <surefire.version>3.5.2</surefire.version>
+  </properties>
+
+  <dependencies>
+    <!-- Selenium WebDriver for Java, including Selenium Manager (downloads browser drivers) -->
+    <dependency>
+      <groupId>org.seleniumhq.selenium</groupId>
+      <artifactId>selenium-java</artifactId>
+      <version>${selenium.version}</version>
+      <!-- Needed only for tests, not for a shipped application -->
+      <scope>test</scope>
+    </dependency>
+    <!-- TestNG: @Test, @BeforeMethod, assertions, suites -->
+    <dependency>
+      <groupId>org.testng</groupId>
+      <artifactId>testng</artifactId>
+      <version>${testng.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <!-- Surefire runs the tests during "mvn test" and writes target/surefire-reports -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>${surefire.version}</version>
+        <configuration>
+          <!-- Run the suite defined in testng.xml (instead of guessing test classes) -->
+          <suiteXmlFiles>
+            <suiteXmlFile>testng.xml</suiteXmlFile>
+          </suiteXmlFiles>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>
+```
+
+**`testng.xml`**
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Tells TestNG which format this file uses -->
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<!-- One suite = one run. parallel="none": tests one at a time (each test opens its own browser) -->
+<suite name="PAIMANA Suite" parallel="none">
+  <!-- A named group of test classes; the name appears in the reports -->
+  <test name="Smoke">
+    <classes>
+      <!-- Package + class name of each test class to run -->
+      <class name="tests.HomePageTest"/>
+    </classes>
+  </test>
+</suite>
+```
+
+For parallel runs use `parallel="classes" thread-count="2"`: each class then gets its own thread. Don't use `parallel="methods"` with the `BaseTest` below, because methods of one class share the same `driver` field.
+
+### M.4 Test code
+
+**`src/test/java/tests/BaseTest.java`**
+
+```java
+// The folder (package) this class lives in: src/test/java/tests
+package tests;
+
+// Selenium classes for the browser and its options
+import org.openqa.selenium.OutputType;
+import org.openqa.selenium.TakesScreenshot;
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.chrome.ChromeDriver;
+import org.openqa.selenium.chrome.ChromeOptions;
+import org.openqa.selenium.edge.EdgeDriver;
+import org.openqa.selenium.edge.EdgeOptions;
+import org.openqa.selenium.firefox.FirefoxDriver;
+import org.openqa.selenium.firefox.FirefoxOptions;
+// TestNG: run code before/after each test, and read the test's result
+import org.testng.ITestResult;
+import org.testng.annotations.AfterMethod;
+import org.testng.annotations.BeforeMethod;
+// Java helpers for waiting times and file copying
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.time.Duration;
+
+// Every test class "extends BaseTest", so it gets a ready browser in "driver"
+public class BaseTest {
+
+    // The browser session; "protected" so test classes can use it
+    protected WebDriver driver;
+    // Address of the site under test
+    protected String baseUrl;
+
+    // Runs BEFORE every @Test method: open a browser
+    @BeforeMethod
+    public void setUp() {
+        // Browser from -Dbrowser=... on the mvn command line; "chrome" if not given
+        String browser = System.getProperty("browser", "chrome").toLowerCase();
+        // Headless from -Dheadless=true/false; visible ("false") if not given
+        boolean headless = Boolean.parseBoolean(System.getProperty("headless", "false"));
+        // Site URL: -DbaseUrl=... first, then the BASE_URL environment variable, then a default
+        baseUrl = System.getProperty("baseUrl",
+                System.getenv().getOrDefault("BASE_URL", "https://iigdev.uatnegd.online/"));
+
+        // Start the chosen browser. Selenium Manager finds or downloads the matching driver
+        switch (browser) {
+            case "edge" -> {
+                // Microsoft Edge settings
+                EdgeOptions options = new EdgeOptions();
+                // Headless: no window; give it a Full HD page size
+                if (headless) options.addArguments("--headless=new", "--window-size=1920,1080");
+                // Visible: open maximized
+                else options.addArguments("--start-maximized");
+                // Launch Edge with these settings
+                driver = new EdgeDriver(options);
+            }
+            case "firefox" -> {
+                // Firefox settings
+                FirefoxOptions options = new FirefoxOptions();
+                // Headless: no window
+                if (headless) options.addArguments("-headless");
+                // Launch Firefox
+                driver = new FirefoxDriver(options);
+                // Firefox has no maximize flag: maximize after launch (works only when visible)
+                if (!headless) driver.manage().window().maximize();
+            }
+            default -> {
+                // Google Chrome settings (used for "chrome" and any unknown value)
+                ChromeOptions options = new ChromeOptions();
+                // Headless: no window, Full HD page size
+                if (headless) options.addArguments("--headless=new", "--window-size=1920,1080");
+                // Visible: open maximized
+                else options.addArguments("--start-maximized");
+                // Launch Chrome
+                driver = new ChromeDriver(options);
+            }
+        }
+        // When an element isn't there yet, keep looking for up to 10 seconds before failing
+        driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(10));
+    }
+
+    // Runs AFTER every @Test method, even if the test failed (alwaysRun = true)
+    @AfterMethod(alwaysRun = true)
+    public void tearDown(ITestResult result) throws Exception {
+        // If the test failed and a browser exists, save a screenshot for Jenkins to archive
+        if (result.getStatus() == ITestResult.FAILURE && driver != null) {
+            // Take a screenshot as a temporary file
+            File shot = ((TakesScreenshot) driver).getScreenshotAs(OutputType.FILE);
+            // Target folder target/screenshots (created if missing)
+            Path dir = Path.of("target", "screenshots");
+            Files.createDirectories(dir);
+            // File name = test method name, e.g. hasTitle.png; overwrite an older one
+            Files.copy(shot.toPath(), dir.resolve(result.getName() + ".png"),
+                    StandardCopyOption.REPLACE_EXISTING);
+        }
+        // Close the browser and end the driver process (always, so no browsers are left open)
+        if (driver != null) driver.quit();
+    }
+}
+```
+
+**`src/test/java/tests/HomePageTest.java`**
+
+```java
+// Same package as BaseTest
+package tests;
+
+// TestNG assertions and the @Test annotation
+import org.testng.Assert;
+import org.testng.annotations.Test;
+
+// Inherits setUp() and tearDown() from BaseTest
+public class HomePageTest extends BaseTest {
+
+    // One test case; TestNG runs every method marked @Test
+    @Test
+    public void hasTitle() {
+        // Open the site under test (baseUrl comes from BaseTest)
+        driver.get(baseUrl);
+        // Read the browser tab title
+        String title = driver.getTitle();
+        // Pass if the title contains "PAIMANA"; otherwise fail with the actual title in the message
+        Assert.assertTrue(title.contains("PAIMANA"), "Unexpected title: " + title);
+    }
+
+    // Example of reading login details given by Jenkins (Appendix J.4 binding)
+    @Test
+    public void credentialsAreProvided() {
+        // APP_USER / APP_PASS come from the Jenkins "Username and password (separated)" binding,
+        // or from variables you set yourself when running locally
+        String user = System.getenv("APP_USER");
+        String pass = System.getenv("APP_PASS");
+        // Fail early with a clear message if Jenkins didn't provide them
+        Assert.assertNotNull(user, "APP_USER is not set");
+        Assert.assertNotNull(pass, "APP_PASS is not set");
+    }
+}
+```
+
+**Site behind a browser sign-in pop-up (HTTP Basic Auth):** Selenium can't type into that pop-up. For Chrome and Edge, put the credentials in the URL, URL-encoding special characters (`@` → `%40`, `,` → `%2C`):
+
+```java
+// Build https://USER:PASSWORD@host/ from the Jenkins-provided variables
+String authUrl = baseUrl.replace("https://",
+        "https://" + java.net.URLEncoder.encode(System.getenv("BASIC_USER"), "UTF-8")
+        + ":" + java.net.URLEncoder.encode(System.getenv("BASIC_PASS"), "UTF-8") + "@");
+// Open the page already authenticated
+driver.get(authUrl);
+```
+
+### M.5 Run locally first (Command Prompt)
+
+```bat
+REM Go to the project folder (where pom.xml is)
+cd /d D:\Projects\Paimana_Selenium
+
+REM Check Java and Maven are installed and on PATH
+java -version
+mvn -v
+
+REM Run the suite in Chrome with a visible window.
+REM clean = delete old target\ ; test = compile and run the tests
+mvn clean test -Dbrowser=chrome -Dheadless=false
+
+REM Same tests in Edge, headless
+mvn clean test -Dbrowser=edge -Dheadless=true
+
+REM Give the login details for this run only (set = this window only)
+set APP_USER=test_user
+set APP_PASS=your_password
+mvn clean test
+```
+
+In **PowerShell**, put quotes around options that contain dots, or PowerShell splits them: `mvn clean test "-Dmaven.test.failure.ignore=true"`.
+
+Push only when the tests pass locally:
+
+```bat
+REM Stage, commit and upload; Jenkins builds what is on GitHub
+git add -A
+git commit -m "Selenium smoke test"
+git push origin master
+```
+
+### M.6 One-time Jenkins setup for Java projects
+
+**Where:** **Manage Jenkins → Tools**.
+
+| Section | Field | Sample value | Status | Why |
+|---|---|---|---|---|
+| JDK installations → Add JDK | Name | `JDK21` | ⚠️ Conditionally mandatory (to pick a JDK in jobs) | Name used in jobs and Jenkinsfiles |
+| ↳ | Install automatically | ☐ unticked | ⬜ Optional | Untick to use the JDK already on the PC |
+| ↳ | JAVA_HOME | `C:\Program Files\Java\jdk-21` | ⚠️ Conditionally mandatory (when not installing automatically) | Folder that contains `bin\java.exe` |
+| Maven installations → Add Maven | Name | `Maven3` | ✅ Mandatory (for *Invoke top-level Maven targets* and `tools {}`) | Name used in jobs |
+| ↳ | Install automatically | ✅ ticked, version `3.9.x` | ⬜ Optional | Jenkins downloads Maven itself (needs internet once) |
+| ↳ | MAVEN_HOME | `C:\apache-maven-3.9.9` | ⚠️ Conditionally mandatory (when not installing automatically) | Folder that contains `bin\mvn.cmd` |
+
+Click **Save**.
+
+**Plugins** (**Manage Jenkins → Plugins**): **JUnit** (usually preinstalled) for test results; **HTML Publisher** (Step 3) for the TestNG HTML report. The **Maven Integration** plugin is not needed for the steps below.
+
+### M.7 Freestyle job for Selenium
+
+Create it like Part C (**New Item → `Paimana_Selenium` → Freestyle project**). Differences only:
+
+**General**
+
+| Field | Sample value | Status | Why |
+|---|---|---|---|
+| JDK | `JDK21` | ⬜ Optional (🔶 if several JDKs are installed) | Which Java compiles and runs the tests. Shown only once a JDK exists under **Tools** |
+| This project is parameterized → Choice Parameter | Name `BROWSER`, Choices `chrome` / `edge` / `firefox` | ⬜ Optional | Pick the browser per build |
+| ↳ Boolean Parameter | Name `HEADLESS`, Default unticked | ⬜ Optional | Visible or headless per build |
+
+**Source Code Management:** same as Step 11, with the Selenium repository URL.
+
+**Environment**
+
+| Field | Sample value | Status | Why |
+|---|---|---|---|
+| Use secret text(s) or file(s) → Username and password (separated) | `APP_USER` / `APP_PASS`, Credentials `paimana-dev-login` | ⚠️ Conditionally mandatory (tests that log in) | The tests read them with `System.getenv(...)` |
+| Terminate a build if it's stuck | Absolute, `30` minutes | ⬜ Optional (recommended) | A hung browser can't block Jenkins forever |
+
+**Build Steps: choose ONE of the two options**
+
+*Option 1: Invoke top-level Maven targets* (**Add build step → Invoke top-level Maven targets**)
+
+| Field | Sample value | Status | Why |
+|---|---|---|---|
+| Maven Version | `Maven3` | ✅ Mandatory | The installation from M.6. (*Default* only works if `mvn` is on `PATH`) |
+| Goals | `-B clean test -Dmaven.test.failure.ignore=true` | ✅ Mandatory | What Maven runs (each part explained in the batch version below) |
+| Advanced → POM | `pom.xml` | ⬜ Optional | Only if `pom.xml` isn't in the repository root |
+| Advanced → Properties | `browser=${BROWSER}`<br>`headless=${HEADLESS}` | ⬜ Optional | One `name=value` per line; passed as `-Dname=value`. `${...}` reads the build parameters |
+
+*Option 2: Execute Windows batch command* (same as Part C, but with Maven)
+
+```bat
+REM -B          : batch mode = no colours and no questions (right for Jenkins logs)
+REM clean       : delete the old target\ folder (old reports and screenshots)
+REM test        : compile the code and run the TestNG suite from testng.xml
+REM -Dbrowser   : browser from the build parameter BROWSER (chrome / edge / firefox)
+REM -Dheadless  : true = no window, false = visible window
+REM -Dmaven.test.failure.ignore=true : failed tests don't stop Maven; the JUnit
+REM               publisher then marks the build UNSTABLE (yellow) instead of FAILURE
+REM "call" is required because mvn is mvn.cmd; it's the last line, so it sets the result
+call mvn -B clean test -Dbrowser=%BROWSER% -Dheadless=%HEADLESS% -Dmaven.test.failure.ignore=true
+```
+
+Without build parameters, write the values directly: `-Dbrowser=chrome -Dheadless=false`. Option 2 needs `mvn` on `PATH` for the Windows user running Jenkins (check with `mvn -v` in Command Prompt).
+
+**Post-build Actions**
+
+| Action → field | Sample value | Status | Why |
+|---|---|---|---|
+| Publish JUnit test result report → Test report XMLs | `target/surefire-reports/TEST-*.xml` | ✅ Mandatory once added (🔶 practically required) | Pass/fail per test and trend graphs on the job page. Surefire writes TestNG results in JUnit format here |
+| ↳ Do not fail the build on empty test results | ✅ ticked | ⬜ Optional | No extra error when compilation failed and no tests ran |
+| Archive the artifacts → Files to archive | `target/screenshots/*.png` | ⚠️ Conditionally mandatory once added | Keeps failure screenshots with the build |
+| ↳ Advanced → Do not fail build if archiving returns nothing | ✅ ticked | ⬜ Optional | No screenshots when all tests pass |
+| Publish HTML reports → HTML directory to archive | `target/surefire-reports` | ⚠️ Conditionally mandatory once added | TestNG's own HTML report |
+| ↳ Index page[s] | `emailable-report.html` | ⚠️ Conditionally mandatory once added | One-page summary written by TestNG |
+| ↳ Report title | `TestNG Report` | ⬜ Optional | Link name in the job menu |
+| E-mail Notification | as Step 16 | ⬜ Optional | — |
+
+**Check after Build Now:** the console ends with
+
+```text
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0     ← TestNG summary from Surefire
+[INFO] BUILD SUCCESS                                          ← Maven finished
+Recording test results                                        ← JUnit publisher read TEST-*.xml
+Finished: SUCCESS
+```
+
+The job page then shows **Test Result** and a **Test Result Trend** graph. With failed tests and `-Dmaven.test.failure.ignore=true` you'll see `Tests run: 2, Failures: 1` and `Finished: UNSTABLE`.
+
+### M.8 The same job as a Pipeline (Jenkinsfile)
+
+```groovy
+// Declarative Pipeline for the Selenium project
+pipeline {
+    // Run on any available Jenkins machine
+    agent any
+
+    // Use the JDK and Maven installations from Manage Jenkins → Tools (M.6);
+    // their bin folders are put on PATH for every step
+    tools {
+        jdk 'JDK21'
+        maven 'Maven3'
+    }
+
+    // Inputs shown on "Build with Parameters"
+    parameters {
+        // First choice is the default
+        choice(name: 'BROWSER', choices: ['chrome', 'edge', 'firefox'], description: 'Browser to test')
+        // Unticked = visible windows
+        booleanParam(name: 'HEADLESS', defaultValue: false, description: 'Run without windows')
+    }
+
+    // Job-wide settings
+    options {
+        // Time on every console line
+        timestamps()
+        // Abort after 30 minutes
+        timeout(time: 30, unit: 'MINUTES')
+        // Keep the last 20 builds
+        buildDiscarder(logRotator(numToKeepStr: '20'))
+    }
+
+    stages {
+        stage('Test') {
+            steps {
+                // Make the portal login available as APP_USER / APP_PASS for this block only
+                withCredentials([usernamePassword(credentialsId: 'paimana-dev-login',
+                                                  usernameVariable: 'APP_USER',
+                                                  passwordVariable: 'APP_PASS')]) {
+                    // Run Maven; double quotes so Groovy fills in ${params.*}.
+                    // No "call" needed: each bat is its own small batch file
+                    bat "mvn -B clean test -Dbrowser=${params.BROWSER} -Dheadless=${params.HEADLESS} -Dmaven.test.failure.ignore=true"
+                }
+            }
+        }
+    }
+
+    // After the stage, whether tests passed or not
+    post {
+        always {
+            // Read TestNG results (JUnit format); failed tests make the build UNSTABLE
+            junit allowEmptyResults: true, testResults: 'target/surefire-reports/TEST-*.xml'
+            // Keep failure screenshots with the build
+            archiveArtifacts artifacts: 'target/screenshots/*.png', allowEmptyArchive: true
+            // Publish TestNG's one-page HTML summary
+            publishHTML(target: [
+                reportDir   : 'target/surefire-reports',
+                reportFiles : 'emailable-report.html',
+                reportName  : 'TestNG Report',
+                keepAll     : true,
+                allowMissing: true,
+            ])
+        }
+    }
+}
+```
+
+### M.9 Running every browser: Multi-configuration (Matrix) job
+
+**New Item → `Paimana_Selenium_Matrix` → Multi-configuration project** (Appendix F), with:
+
+| Field | Sample value |
+|---|---|
+| Configuration Matrix → Add axis → User-defined Axis → Name | `BROWSER` |
+| ↳ Values | `chrome edge firefox` |
+| Build step → Execute Windows batch command | `call mvn -B clean test -Dbrowser=%BROWSER% -Dheadless=true -Dmaven.test.failure.ignore=true` |
+| Post-build → Publish JUnit test result report | `target/surefire-reports/TEST-*.xml` |
+
+Jenkins runs the build once per browser and shows a green/yellow/red grid. Use `-Dheadless=true` here: three visible browsers at once on one desktop get in each other's way.
+
+### M.10 Mandatory checklist: Selenium Freestyle job
+
+| # | Item | Status | Action | Sample value |
+|---|---|---|---|---|
+| 1 | JDK installed on the PC (and, for several JDKs, defined under **Tools**) | ✅ | Install / Enter | `C:\Program Files\Java\jdk-21` |
+| 2 | Maven defined under **Tools** (Option 1) or `mvn` on `PATH` (Option 2) | ✅ | Enter / Tick | `Maven3` |
+| 3 | `pom.xml`, `testng.xml` and test classes pushed to Git | ✅ | Commit | M.3, M.4 |
+| 4 | Item name + type Freestyle | ✅ | Enter / Select | `Paimana_Selenium` |
+| 5 | Repository URL + credential + branch | ⚠️ (Git chosen) | Enter / Select | Step 11 |
+| 6 | Build step: Maven Version + Goals, **or** batch command with `call mvn ...` | ✅ | Select + Enter / Paste | `-B clean test` |
+| 7 | Login binding `APP_USER` / `APP_PASS` | ⚠️ (tests log in) | Select + Enter | `paimana-dev-login` |
+| 8 | Publish JUnit test result report → `target/surefire-reports/TEST-*.xml` | 🔶 | Enter | — |
+| 9 | Browsers installed on the Jenkins PC | ✅ | Install | Chrome, Edge, Firefox |
+| 10 | Internet the first time (Maven libraries, Selenium Manager drivers) | 🔶 | — | Cached afterwards in `%USERPROFILE%\.m2` and `%USERPROFILE%\.cache\selenium` |
+
+### M.11 Command Prompt vs Jenkins for Maven
+
+Appendix L applies; these points are specific to Maven:
+
+| Topic | Command Prompt | Jenkins batch step |
+|---|---|---|
+| `mvn` line | `mvn clean test` | `call mvn -B clean test` (`call`: `mvn` is `mvn.cmd`; `-B`: no prompts/colours) |
+| Installing dependencies | Automatic on `mvn test` | Same; nothing like `npm ci` is needed |
+| `%` in `-D` values | Usually kept | Write `%%` |
+| Test failure | You read `BUILD FAILURE` | Exit code ≠ 0 → build FAILURE; with `-Dmaven.test.failure.ignore=true` → UNSTABLE via the JUnit publisher |
+| Settings | `-Dbrowser=edge` typed | From parameters: `-Dbrowser=%BROWSER%` (batch) or `${BROWSER}` (Maven *Properties* field) |
+
+### M.12 Selenium on Jenkins: errors and fixes
+
+| Console message | Cause | Fix |
+|---|---|---|
+| `'mvn' is not recognized` | Maven not on `PATH` for the Jenkins user | Use *Invoke top-level Maven targets* with `Maven3` (M.6), or add Maven's `bin` to `PATH` and restart Jenkins |
+| `No compiler is provided in this environment. Perhaps you are running on a JRE rather than a JDK?` | Jenkins uses a JRE, or the wrong Java | Define `JDK21` under **Tools** and select it in the job (or `tools { jdk 'JDK21' }`) |
+| `invalid target release: 21` / `release version 21 not supported` | Older JDK than `maven.compiler.release` | Use JDK 21, or lower the release number in `pom.xml` |
+| `No tests to run` / `Tests run: 0` | `testng.xml` not found or lists the wrong class | Check `<suiteXmlFile>` path and `<class name="package.Class"/>` |
+| `Could not resolve dependencies` / `Could not transfer artifact` | Maven can't download libraries (network, proxy) | Same network checks as Part E.1; proxy goes in `%USERPROFILE%\.m2\settings.xml` → `<proxies>` |
+| `Unable to obtain driver for chrome` / `Selenium Manager failed` | First driver download blocked (network) | Retry when online; or download the matching driver and set `-Dwebdriver.chrome.driver=C:\drivers\chromedriver.exe` |
+| `SessionNotCreatedException: This version of ChromeDriver only supports Chrome version …` | Old driver cached or forced via `webdriver.chrome.driver` | Remove the forced path; let Selenium Manager pick the right driver; update Selenium |
+| `NoSuchElementException` only on Jenkins | Page slower on Jenkins, or headless window size smaller | Explicit waits (`WebDriverWait`); `--window-size=1920,1080` in headless |
+| Browser windows never appear / build hangs | Jenkins runs as a Windows service (no desktop) | Start Jenkins from your session (Step 2) or `-Dheadless=true` |
+| `There are test failures` + `BUILD FAILURE` | Tests failed and `maven.test.failure.ignore` is off | Expected; add `-Dmaven.test.failure.ignore=true` if you want UNSTABLE instead |
+| `None of the test reports contained any result` | Wrong pattern, or tests never ran | `target/surefire-reports/TEST-*.xml`; fix the first error in the console |
+| `APP_USER is not set` | Credential binding missing or variable names differ | Environment → Username and password (separated) with exactly `APP_USER` / `APP_PASS` |
+| Many leftover `chrome.exe` / `chromedriver.exe` processes | `driver.quit()` not called after a crash | Keep `quit()` in `@AfterMethod(alwaysRun = true)`; end them in Task Manager |
+
+## Appendix N: Execute Windows batch command, Playwright vs Selenium
+
+Both projects use the same Jenkins build step, **Add build step → Execute Windows batch command**, but the setup before it, the commands inside it and what happens when it runs are different. This appendix puts them side by side.
+
+### N.1 Execute Windows batch command for Playwright
+
+**Setup (before the build step can work)**
+
+| # | What | Where | Status |
+|---|---|---|---|
+| 1 | Node.js installed (`node -v`) | Jenkins PC | ✅ Mandatory |
+| 2 | `package.json` + `package-lock.json` + `playwright.config.ts` + `tests\*.spec.ts` pushed | GitHub | ✅ Mandatory |
+| 3 | Secret file credential with the project's `.env` | Manage Jenkins → Credentials (Appendix J.7) | ⚠️ If the config reads `.env` |
+| 4 | Job → Environment → Use secret text(s) or file(s) → Secret file, Variable `ENV_FILE` | Job configuration | ⚠️ Same condition |
+| 5 | Post-build → Publish HTML reports → `playwright-report` / `index.html` | Job configuration | 🔶 Practically required |
+
+**Code (paste into the Command box)**
+
+```bat
+REM ===== Playwright: Execute Windows batch command =====
+
+REM 1. Put the git-ignored .env in the workspace root, where playwright.config.ts reads it.
+REM    %ENV_FILE% = temporary path of the Jenkins secret file (shown as **** in the log).
+REM    /Y = overwrite without asking. "|| exit /b 1" = stop the build if the copy fails
+copy /Y "%ENV_FILE%" .env || exit /b 1
+
+REM 2. Install the exact npm packages from package-lock.json into node_modules
+REM    ("call" is required: npm is npm.cmd, and without call the step ends here)
+call npm ci || exit /b 1
+
+REM 3. Download the browser builds that match this Playwright version
+REM    (Playwright uses its own Chromium/Firefox/WebKit; fast when already cached)
+call npx playwright install || exit /b 1
+
+REM 4. Run the tests: "chromium" project from the config, visible windows.
+REM    Last line: exit code 0 = all passed = SUCCESS, anything else = FAILURE
+call npx playwright test --project=chromium --headed
+```
+
+**Flow (what happens when you click Build Now)**
+
+```text
+Build Now
+  │
+  ├─ 1. Checkout ............ git fetch + checkout into C:\Users\shiva\.jenkins\workspace\<job>
+  │                           (no node_modules, no .env: both are git-ignored)
+  ├─ 2. Bindings ............ Jenkins writes the secret file to a temp path → %ENV_FILE%
+  ├─ 3. Batch step
+  │     ├─ copy .env ........ "1 file(s) copied."
+  │     ├─ npm ci ........... "added N packages"            → node_modules\ created
+  │     ├─ playwright install  (quiet if browsers are cached)
+  │     └─ playwright test .. "injected env (N) from .env"   → config loaded the variables
+  │                           "Running X tests using Y workers"
+  │                           "X passed"                     → writes playwright-report\
+  ├─ 4. Result .............. exit code of the last line → SUCCESS / FAILURE
+  └─ 5. Post-build .......... Publish HTML reports → "Playwright Report" link
+```
+
+### N.2 Execute Windows batch command for Selenium
+
+**Setup (before the build step can work)**
+
+| # | What | Where | Status |
+|---|---|---|---|
+| 1 | JDK installed (`java -version`), and Maven on `PATH` (`mvn -v`) for the user running Jenkins | Jenkins PC | ✅ Mandatory |
+| 2 | Real browsers installed: Chrome / Edge / Firefox | Jenkins PC | ✅ Mandatory |
+| 3 | `pom.xml` + `testng.xml` + `src\test\java\...` pushed | GitHub | ✅ Mandatory |
+| 4 | Username and password binding → `APP_USER` / `APP_PASS` | Job → Environment (Appendix J.4) | ⚠️ If tests log in |
+| 5 | Parameters `BROWSER` (Choice) and `HEADLESS` (Boolean) | Job → General → This project is parameterized | ⬜ Optional (else write the values in the command) |
+| 6 | Post-build → Publish JUnit test result report → `target/surefire-reports/TEST-*.xml` | Job configuration | 🔶 Practically required |
+| 7 | Post-build → Archive the artifacts → `target/screenshots/*.png` | Job configuration | ⬜ Optional (recommended) |
+
+**Code (paste into the Command box)**
+
+```bat
+REM ===== Selenium (Java + Maven + TestNG): Execute Windows batch command =====
+
+REM 1. Show which Java and Maven this build uses (helps when the build fails on versions)
+java -version
+call mvn -v || exit /b 1
+
+REM 2. Build and run the tests in one command (Maven downloads libraries itself; no "npm ci" step):
+REM    call     : required because mvn is mvn.cmd
+REM    -B       : batch mode, no colours or questions
+REM    clean    : delete the old target\ folder (old reports, screenshots)
+REM    test     : compile the Java code and run the suite from testng.xml
+REM    -Dbrowser=%BROWSER%   : browser from the build parameter (chrome / edge / firefox)
+REM    -Dheadless=%HEADLESS% : true = no window, false = visible window
+REM    -Dmaven.test.failure.ignore=true : failed tests don't fail Maven; the JUnit
+REM               publisher then marks the build UNSTABLE (yellow) instead of FAILURE
+REM    Last line: its exit code decides the build result
+call mvn -B clean test -Dbrowser=%BROWSER% -Dheadless=%HEADLESS% -Dmaven.test.failure.ignore=true
+```
+
+Without build parameters, write the values directly: `-Dbrowser=chrome -Dheadless=false`.
+
+**Flow (what happens when you click Build Now)**
+
+```text
+Build Now
+  │
+  ├─ 1. Checkout ............ git fetch + checkout into C:\Users\shiva\.jenkins\workspace\<job>
+  │                           (no target\ folder: it's git-ignored)
+  ├─ 2. Bindings ............ APP_USER / APP_PASS set as masked environment variables
+  ├─ 3. Batch step
+  │     ├─ java / mvn -v .... prints versions
+  │     └─ mvn clean test
+  │         ├─ downloads Selenium, TestNG into %USERPROFILE%\.m2 (first time only)
+  │         ├─ compiles src\test\java → target\test-classes
+  │         ├─ Surefire runs testng.xml
+  │         │    └─ each @Test: BaseTest.setUp → Selenium Manager finds the driver
+  │         │       (downloads chromedriver/msedgedriver/geckodriver the first time)
+  │         │       → opens the real browser → test → screenshot if failed → quit
+  │         └─ "Tests run: X, Failures: F" → writes target\surefire-reports\
+  ├─ 4. Result .............. Maven exit code → SUCCESS (or FAILURE if compilation failed)
+  └─ 5. Post-build .......... JUnit publisher reads TEST-*.xml → failed tests = UNSTABLE
+                              Archive screenshots, publish emailable-report.html
+```
+
+### N.3 Side by side
+
+| Topic | Playwright | Selenium |
+|---|---|---|
+| Runtime needed on the Jenkins PC | Node.js | JDK + Maven |
+| Browsers used | Playwright's own builds (`npx playwright install`) | The installed Chrome / Edge / Firefox |
+| Browser drivers | None | Downloaded automatically by Selenium Manager |
+| Install dependencies | Separate line: `call npm ci` | Inside `mvn test` (no separate line) |
+| Files Jenkins must provide | `.env` (secret file copy) | Usually none: login via environment variables |
+| Where settings come from | `.env` file and environment variables (`HEADLESS`, `WORKERS`) | `-D` system properties (`-Dbrowser`, `-Dheadless`) and environment variables |
+| Run command | `call npx playwright test --project=chromium --headed` | `call mvn -B clean test -Dbrowser=chrome -Dheadless=false` |
+| Choose browser | `--project=chromium` / `chrome` / `edge` / `firefox` / `webkit` (from the config) | `-Dbrowser=chrome` / `edge` / `firefox` (read in `BaseTest`) |
+| Visible / hidden | `--headed`, or `HEADLESS=false/true` | `-Dheadless=false/true` |
+| Number of `call` lines | 3 (`npm ci`, `playwright install`, `playwright test`) | 1–2 (`mvn -v`, `mvn test`) |
+| Output folder | `playwright-report\`, `test-results\` | `target\surefire-reports\`, `target\screenshots\` |
+| Failed tests → build | FAILURE (red) | UNSTABLE (yellow) with `-Dmaven.test.failure.ignore=true`, else FAILURE |
+| Main post-build action | Publish HTML reports (`playwright-report`, `index.html`) | Publish JUnit test result report (`target/surefire-reports/TEST-*.xml`) |
+| Typical first error on Jenkins | `Cannot find module '@playwright/test'` (missing `npm ci`) | `'mvn' is not recognized` (Maven not on `PATH`) |
+| Cache folders (reused between builds) | `%LOCALAPPDATA%\ms-playwright`, npm cache | `%USERPROFILE%\.m2\repository`, `%USERPROFILE%\.cache\selenium` |
+| Full details | Part C, Appendix L | Appendix M |
+
+### N.4 Rules that are the same for both
+
+| Rule | Why |
+|---|---|
+| `call` before `npm`, `npx` and `mvn` | They are `.cmd` files; without `call` the step ends after the first one |
+| No `cd` to your own folders | Jenkins already starts in the job's workspace |
+| `%%` for a literal `%` | Batch-file rule |
+| Test command on the last line (or `exit /b %RESULT%`) | The last line's exit code is the build result |
+| `\|\| exit /b 1` after setup lines | Stops at the first broken setup line |
+| No prompts, no `pause` | Nobody can answer; the build would hang |
+| Secrets only through credential bindings | Masked as `****`; never typed into the command |
+| Push before **Build Now** | Jenkins builds GitHub, not your local folder |
 
 ---
 
