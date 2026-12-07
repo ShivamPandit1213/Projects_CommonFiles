@@ -36,6 +36,8 @@ Jenkins uses a 24-hour clock, so there is no AM/PM. For a PM time, add 12 to the
 - [Appendix G: Folder](#appendix-g-folder)
 - [Appendix H: Cron Schedule Cheat Sheet](#appendix-h-cron-schedule-cheat-sheet)
 - [Appendix I: The Same Job as a Pipeline](#appendix-i-the-same-job-as-a-pipeline)
+- [Appendix J: Credential Types (All Six Explained)](#appendix-j-credential-types-all-six-explained)
+- [Appendix K: Mandatory Fields for Every Job Type (Quick Reference)](#appendix-k-mandatory-fields-for-every-job-type-quick-reference)
 
 ---
 
@@ -50,6 +52,8 @@ Jenkins enforces very few fields when you click **Save**. Many fields become req
 | 🔶 **Practically required** | Jenkins saves without it, but the job fails or does nothing useful. |
 | ⬜ **Optional** | Improves safety, speed or housekeeping. |
 
+For a one-page list of what is mandatory in every job type, see [Appendix K](#appendix-k-mandatory-fields-for-every-job-type-quick-reference).
+
 Field names match Jenkins **2.568** on Windows. Labels can differ slightly in other versions or with other plugins.
 
 ---
@@ -63,9 +67,9 @@ Replace these with your own values. Everything else in the guide uses them.
 | Jenkins URL | `http://localhost:8080/` |
 | Jenkins home folder | `C:\Users\shiva\.jenkins` |
 | Job name | `Paimana_Dev` |
-| GitHub repository | `https://github.com/<owner>/Paimana_Dev.git` |
+| GitHub repository | `https://github.com/<owner>/Paimana_Dev.git` (HTTPS) or `git@github.com:<owner>/Paimana_Dev.git` (SSH) |
 | Branch | `master` |
-| Credential ID | `github-shivam` |
+| Credential ID | `github-shivam` (HTTPS token) or `github-ssh` (SSH key) |
 | Project stack | Node 24, `@playwright/test`, JavaScript |
 | Report folder | `playwright-report` |
 | Parallel workers | `4` |
@@ -132,22 +136,90 @@ java -Dhudson.model.DirectoryBrowserSupport.CSP="" -jar jenkins.war
 
 **Check:** **Installed plugins** lists them; restart Jenkins if asked.
 
-### Step 4: Add the GitHub Credential
+### Step 4: Add the Git Credential
 
-**Where:** **Manage Jenkins → Credentials → System → Global credentials (unrestricted) → Add Credentials**.
+**Where:** either of these opens the same **Add Credentials** dialog:
 
-First create a token on GitHub: **Settings → Developer settings → Personal access tokens**. A fine-grained token with **Contents: Read-only** on the repository is enough (or a classic token with the `repo` scope).
+- **Manage Jenkins → Credentials → System → Global credentials (unrestricted) → Add Credentials**, or
+- inside a job: **Configure → Source Code Management → Credentials → + Add → Jenkins**.
+
+The dialog first asks you to **Select a type of credential** (six types), then **Next**, then shows the fields for that type. All six types are explained in [Appendix J](#appendix-j-credential-types-all-six-explained).
+
+**Which type works for Git?** Only three types appear in the job's Git **Credentials** dropdown:
+
+| Repository URL starts with | Credential type to create |
+|---|---|
+| `https://github.com/...` | **Username with password** (password = personal access token), or **GitHub App** |
+| `git@github.com:...` | **SSH Username with private key** |
+
+*Secret text*, *Secret file* and *Certificate* never appear in the Git dropdown; they are for build steps ([Appendix J](#appendix-j-credential-types-all-six-explained)).
+
+**Pick by what your network allows.** Run in PowerShell on the Jenkins PC:
+
+```powershell
+git ls-remote https://github.com/<owner>/Paimana_Dev.git   # works → Option A (HTTPS)
+ssh -T git@github.com                                      # "Hi <user>!" → Option B (SSH)
+```
+
+If HTTPS fails with `Failed to connect to github.com port 443 ... Could not connect to server` but SSH says `Hi <user>!` (SSH sent over port 443 by `%USERPROFILE%\.ssh\config`), use **Option B**.
+
+#### Option A: HTTPS with a personal access token
+
+First create a token on GitHub: **Settings → Developer settings → Personal access tokens**. A fine-grained token with **Contents: Read-only** on the repository is enough (or a classic token with the `repo` scope). Copy it straight away; GitHub shows it only once.
+
+In the dialog choose **Username with password → Next**:
 
 | Field | Sample value | Status | Why |
 |---|---|---|---|
-| Kind | Username with password | ✅ Mandatory | GitHub over HTTPS uses a username + token. |
-| Scope | Global | ✅ Mandatory | *Global* = jobs can use it. *System* is only for Jenkins internals. |
-| Username | your GitHub username | ⚠️ Conditionally mandatory | Account that owns the token. |
-| Password | the personal access token | ⚠️ Conditionally mandatory | GitHub rejects your account password for Git; use the token. |
-| ID | `github-shivam` | ⬜ Optional (strongly recommended) | Stable name to pick in jobs. Left blank, Jenkins generates a random UUID. |
-| Description | `GitHub PAT for paimana repos` | ⬜ Optional | Shown in dropdowns and build logs. |
+| Scope | Global | ✅ Mandatory | *Global* = jobs can use it. *System* is only for Jenkins internals; jobs can't see it. |
+| Username | your GitHub username | ✅ Mandatory (for Git) | Account that owns the token. Jenkins saves a blank one, but checkout then fails. |
+| Treat username as secret | ☐ unticked | ⬜ Optional | Ticked: the username is masked in logs (`****`). Leave unticked for Git. |
+| Password | the personal access token | ✅ Mandatory (for Git) | GitHub rejects your account password for Git; use the token. |
+| ID | `github-shivam` | ⬜ Optional (strongly recommended) | Stable name to pick in jobs and Jenkinsfiles. Left blank, Jenkins generates a random UUID. **Can't be changed later.** |
+| Description | `GitHub PAT for paimana repos` | ⬜ Optional (recommended) | The text shown in the Credentials dropdown. |
 
-**Check:** the credential appears in the list with ID `github-shivam`.
+Repository URL in the job (Step 11): `https://github.com/<owner>/Paimana_Dev.git`.
+
+#### Option B: SSH key (use when HTTPS to GitHub is blocked)
+
+**Before you start** (once per PC, see the Playwright guide, section 1.11):
+
+1. An SSH key exists: `dir %USERPROFILE%\.ssh` shows `id_ed25519` and `id_ed25519.pub`.
+2. The public key is on GitHub: **Settings → SSH and GPG keys** (all your repos), or the repo's **Settings → Deploy keys** with *Allow write access* unticked (that repo only, read-only: safer for Jenkins).
+3. `%USERPROFILE%\.ssh\config` sends SSH over port 443 (`Host github.com` / `Hostname ssh.github.com` / `Port 443` / `User git`). Git in Jenkins reads this file because Jenkins runs as your Windows user (Step 2).
+4. `ssh -T git@github.com` prints `Hi <user>!`. This also saves GitHub's host key in `%USERPROFILE%\.ssh\known_hosts`, which Jenkins checks.
+
+Show the **private** key so you can copy it:
+
+```bat
+type %USERPROFILE%\.ssh\id_ed25519
+```
+
+In the dialog choose **SSH Username with private key → Next**:
+
+| Field | Sample value | Status | Why |
+|---|---|---|---|
+| Scope | Global | ✅ Mandatory | Jobs can use it. |
+| ID | `github-ssh` | ⬜ Optional (strongly recommended) | Stable name; can't be changed later. |
+| Description | `GitHub SSH key (port 443)` | ⬜ Optional (recommended) | Shown in the dropdown. |
+| Username | `git` | ✅ Mandatory (for Git) | GitHub's SSH user is always `git`, not your GitHub name. |
+| Treat username as secret | ☐ unticked | ⬜ Optional | Leave unticked. |
+| Private Key → **Enter directly** → **Add** | the whole content of `id_ed25519`, from `-----BEGIN OPENSSH PRIVATE KEY-----` to `-----END OPENSSH PRIVATE KEY-----` | ✅ Mandatory | Proves the identity. Paste the file **without** `.pub`. |
+| Passphrase | *(blank)* | ⚠️ Conditionally mandatory | Only if the key was created with a passphrase. |
+
+> The private key is like a password: paste it only into Jenkins. Never into chat, email or Git.
+
+Repository URL in the job (Step 11): `git@github.com:<owner>/Paimana_Dev.git`.
+
+**Host key check (SSH only).** **Manage Jenkins → Security → Git Host Key Verification Configuration → Host Key Verification Strategy**:
+
+| Strategy | Status | Use |
+|---|---|---|
+| Known hosts file | ⬜ Optional (default, recommended) | Uses `%USERPROFILE%\.ssh\known_hosts`. Works once `ssh -T git@github.com` has run as the same Windows user. |
+| Accept first connection | ⬜ Optional | Trusts and saves the key on the first checkout. Use if the error below appears. |
+| No verification | ⬜ Optional (not recommended) | Skips the check entirely. |
+
+**Check:** in the job, pick the credential; the red *Failed to connect to repository* message under Repository URL disappears (click outside the field or **Apply**). The credential list shows your ID (`github-shivam` or `github-ssh`).
 
 ### Step 5: Set Up Email
 
@@ -159,7 +231,7 @@ Skip this step if you won't use e-mail notifications. If you add the E-mail Noti
 
 | Field | Sample value | Status | Why |
 |---|---|---|---|
-| Jenkins URL | `http://localhost:8080/` | ✅ Mandatory | Used for links in emails. |
+| Jenkins URL | `http://localhost:8080/` | 🔶 Practically required | Used for links in emails and build notifications. Jenkins saves without it, but links then break. |
 | System Admin e-mail address | `jenkins@example.com` (or your Gmail address) | 🔶 Practically required | The "From" address. Many mail servers reject mail without one; Gmail requires it to match the login account. |
 
 **5b. E-mail Notification**
@@ -342,8 +414,8 @@ Then in Step 14 use `call npm run test:%RUN_MODE%` and drop the `set WORKERS=4` 
 | Field | Sample value | Status | Why |
 |---|---|---|---|
 | SCM | Git | 🔶 Practically required | The tests live in GitHub. |
-| Repository URL | `https://github.com/<owner>/Paimana_Dev.git` | ⚠️ Conditionally mandatory | Where to fetch the code. |
-| Credentials | `github-shivam` (from Step 4) | ⚠️ Conditionally mandatory (private repo) | Authenticates the fetch. |
+| Repository URL | `https://github.com/<owner>/Paimana_Dev.git`, or `git@github.com:<owner>/Paimana_Dev.git` when HTTPS is blocked | ⚠️ Conditionally mandatory (once Git is chosen) | Where to fetch the code. The URL type must match the credential type (Step 4). |
+| Credentials | `github-shivam` (HTTPS) or `github-ssh` (SSH), from Step 4 | ⚠️ Conditionally mandatory (private repo; always for SSH) | Authenticates the fetch. Pick the **Git** credential, not a portal login or other credential; check its Description in the dropdown. |
 | Branches to build → Branch Specifier | `*/master` | ⚠️ Conditionally mandatory | Must match the real branch; the default `*/master` fails on repos that use `main`. |
 | Repository browser | (Auto) | ⬜ Optional | Links commits to GitHub's web UI. |
 | Additional Behaviours | *(none)* | ⬜ Optional | e.g. *Clean before checkout*. |
@@ -368,7 +440,8 @@ Cron format: [Appendix H](#appendix-h-cron-schedule-cheat-sheet).
 | Field | Sample value | Status | Why |
 |---|---|---|---|
 | Delete workspace before build starts | ☐ unticked | ⬜ Optional | Forces a full clone every build. `npm ci` already gives a clean `node_modules`. |
-| Use secret text(s) or file(s) | ☐ (later, for login tests) | ⬜ Optional | Injects secrets as masked environment variables. |
+| Use secret text(s) or file(s) | ☐ (later, for login tests) | ⬜ Optional (🔶 practically required if tests need the git-ignored env file) | Injects secrets as masked environment variables. |
+| ↳ Bindings → Secret file | Variable `ENV_FILE`, Credentials: `PAIMANA env file (dev)` | ⚠️ Conditionally mandatory | Gives the build the git-ignored `env\.env.dev` ([Appendix J.7](#j7-secret-file)). |
 | ↳ Bindings → Username and password (separated) | Username Variable `PAIMANA_USERNAME`, Password Variable `PAIMANA_PASSWORD`, Credentials: a stored portal login | ⚠️ Conditionally mandatory | How future login tests get credentials without putting them in Git. |
 | Add timestamps to the Console Output | ✅ ticked | ⬜ Optional | Shows which step is slow. |
 | Terminate a build if it's stuck | ✅ ticked | ⬜ Optional (recommended) | Stops a run where a browser hangs. |
@@ -393,6 +466,19 @@ call npm run test:headed
 ```
 
 Line-by-line reasons are in [Step 8](#step-8-know-what-the-build-will-run).
+
+**Variant: the project reads git-ignored env files.** With the *Secret file* binding from Step 13 (`ENV_FILE`), copy the file into place before the tests:
+
+```bat
+set WORKERS=4
+if not exist env mkdir env
+copy /Y "%ENV_FILE%" env\.env.dev
+call npm ci
+call npx playwright install
+call npm run test:headed
+```
+
+Without it, the build stops with `BASE_URL is missing in env/.env.dev` (or a similar error from your config).
 
 ### Step 15: Post-build Action: Publish HTML Reports
 
@@ -504,6 +590,12 @@ Fixing 1 removes 2 and 3; 4 needs Step 5.
 | `Failed to connect to github.com:443 after 21136 ms: Could not connect to server` | The PC can't reach GitHub: network drop, VPN change, firewall, or a proxy `git.exe` doesn't know. Not a login problem. | See the steps below. |
 | `Authentication failed` / `403` | Wrong or expired token, or token lacks access to the repo | Update the credential's password with a new token (Step 4). |
 | `Couldn't find any revision to build` | Branch Specifier doesn't match (e.g. `*/master` on a `main` repo) | Fix Step 11. |
+| Red text under Repository URL: `Failed to connect to repository : Command "git.exe ls-remote -h -- https://github.com/..." returned status code 128 ... Could not connect to server` | Jenkins's Git can't reach GitHub over HTTPS (network/proxy). Not a credential problem | If `ssh -T git@github.com` works, switch to SSH: [Step 4, Option B](#option-b-ssh-key-use-when-https-to-github-is-blocked) and an `git@github.com:...` URL. Otherwise the steps below. |
+| `Authentication failed` right after picking a credential | Wrong credential selected (e.g. a portal login) or wrong type for the URL | Pick the Git credential (check the Description); HTTPS URL → token credential, `git@` URL → SSH credential. |
+| `Permission denied (publickey)` | The public key isn't on GitHub, or the `.pub` file was pasted instead of the private key | Add the `.pub` key on GitHub; paste the file **without** `.pub` into Jenkins. |
+| `invalid privatekey` / `Load key ... invalid format` | Partial key pasted | Paste the whole private key, including the `BEGIN` and `END` lines. |
+| `No ED25519 host key is known for [ssh.github.com]:443 and you have requested strict checking` / `Host key verification failed` | GitHub's host key isn't in `known_hosts` for the Windows user running Jenkins | Run `ssh -T git@github.com` once as that user, or **Manage Jenkins → Security → Git Host Key Verification Configuration → Accept first connection**. |
+| `Connection reset by ... port 22` | Network blocks SSH port 22 | `%USERPROFILE%\.ssh\config` with `Hostname ssh.github.com` / `Port 443` (Step 4, Option B). |
 
 **Steps for `Failed to connect`:**
 
@@ -528,6 +620,8 @@ Fixing 1 removes 2 and 3; 4 needs Step 5.
 | `config.workers must be a number or percentage` | Config passes `WORKERS` text straight to Playwright | Use `resolveWorkers()` (Step 7b) and push. |
 | Console shows `set WORKERS=50` though you typed `50%` | `%` is special in `.bat` files | `set WORKERS=50%%`, or a whole number like `4`. |
 | `HEADLESS must be 'true' or 'false'` | Typo in `HEADLESS` | Use exactly `true` or `false`. |
+| `BASE_URL is missing in env/.env.dev` | Env files are git-ignored, so the checkout doesn't have them | Secret file credential + copy step ([Appendix J.7](#j7-secret-file), Step 14 variant). |
+| Secret shows in the log as `****` | Normal: Jenkins masks bound credentials | Nothing to do. |
 
 ### E.3 Test Run Problems
 
@@ -604,6 +698,8 @@ Fixing 1 removes 2 and 3; 4 needs Step 5.
 | **Folder** | Grouping and organizing other jobs, scoping credentials | Jenkins UI |
 
 **Quick rule:** for new projects, prefer **Pipeline** or **Multibranch Pipeline** so the build definition is version-controlled alongside the code.
+
+What each type requires you to fill in: [Appendix K](#appendix-k-mandatory-fields-for-every-job-type-quick-reference).
 
 ---
 
@@ -1099,6 +1195,410 @@ pipeline {
 | E-mail Notification | `mail` in `post { failure { } }` |
 
 Inside `bat '...'`, the `%%` rule from Step 8 still applies. Checkout happens automatically (`checkout scm`) because the Jenkinsfile comes from Git.
+
+---
+
+## Appendix J: Credential Types (All Six Explained)
+
+Jenkins stores secrets as **credentials**, encrypted inside the Jenkins home folder. Jobs refer to a credential by its **ID**, so the secret itself never appears in the job configuration, in Git or (masked as `****`) in the console log.
+
+**Where:** **Manage Jenkins → Credentials → System → Global credentials (unrestricted) → Add Credentials**, or **+ Add → Jenkins** next to any Credentials dropdown. The dialog asks **Select a type of credential**, then **Next**.
+
+### J.1 Overview
+
+| Type | Holds | Typical use with Playwright | Appears in Git dropdown? | Used in a build step via |
+|---|---|---|---|---|
+| Username with password | A user name + a password or token | GitHub over HTTPS (token), portal login, HTTP Basic Auth | Yes | Binding *Username and password (separated)* |
+| GitHub App | A GitHub App's ID + private key | Organisation-wide GitHub access, Multibranch / Organization Folder scanning | Yes (HTTPS URLs) | Mostly SCM only |
+| SSH Username with private key | User `git` + an SSH private key | GitHub over SSH (`git@github.com:...`) | Yes | Binding *SSH User Private Key* |
+| Secret file | A whole file | The git-ignored `env\.env.dev`, a saved login (`storageState`), a service-account JSON | No | Binding *Secret file* |
+| Secret text | One secret string | An API token, a webhook URL, one password | No | Binding *Secret text* |
+| Certificate | A client certificate + its private key | Portals that require a client certificate (mutual TLS) | No | Binding *Certificate* |
+
+### J.2 Fields common to every type
+
+| Field | Status | Purpose |
+|---|---|---|
+| Scope | ✅ Mandatory (default *Global*) | **Global**: available to jobs and agents. **System**: only for Jenkins itself (e.g. email, agent connections); jobs can't see it. Choose Global for everything in this guide. |
+| ID | ⬜ Optional (strongly recommended) | Short, stable name used by jobs and Jenkinsfiles, e.g. `github-shivam`. Blank → random UUID. **Can't be changed after saving**; you would have to recreate the credential. |
+| Description | ⬜ Optional (recommended) | Text shown in dropdowns. Describe what it is, not the secret itself (e.g. `PAIMANA dev portal login`). |
+
+To change a secret later: **Credentials →** click the credential **→ Update**. Jobs keep working because the ID stays the same.
+
+### J.3 Using credentials in a build step (bindings)
+
+Git checkout uses credentials directly. Build steps get them through **bindings** (Credentials Binding plugin, Step 3):
+
+**Where:** job **Configure → Environment → Use secret text(s) or file(s) → Bindings → Add**.
+
+| Binding | Fields | What the build gets |
+|---|---|---|
+| Secret text | Variable, Credentials | `%VARIABLE%` = the secret |
+| Secret file | Variable, Credentials | `%VARIABLE%` = path of a temporary copy of the file (deleted after the build) |
+| Username and password (separated) | Username Variable, Password Variable, Credentials | Two variables |
+| Username and password (conjoined) | Variable, Credentials | One variable: `username:password` |
+| SSH User Private Key | Key File Variable, Passphrase Variable, Username Variable, Credentials | Path of a temporary key file + passphrase + user |
+| Certificate | Keystore Variable, Password Variable, Alias Variable, Credentials | Path of a temporary keystore + password + alias |
+
+Every field in a binding is ⚠️ Conditionally mandatory once you add that binding (Variable names and Credentials), except *Passphrase Variable* and *Alias Variable*, which are ⬜ Optional.
+
+In a Windows batch step write `%VARIABLE%`; in Playwright code `process.env.VARIABLE`. Jenkins replaces the value with `****` in the console log.
+
+> **Priority with dotenv:** dotenv does not overwrite variables that already exist. A variable set by a Jenkins binding therefore wins over the same name in `env\.env.dev`, so Jenkins can supply the real secrets while the file supplies the rest.
+
+### J.4 Username with password
+
+**What it is:** a user name and a password (or token).
+
+| Field | Status | Purpose |
+|---|---|---|
+| Scope / ID / Description | see J.2 | |
+| Username | 🔶 Practically required | Jenkins saves a blank one, but anything that logs in then fails. |
+| Treat username as secret | ⬜ Optional | Masks the user name in logs too. Leave unticked unless the user name itself is sensitive. |
+| Password | 🔶 Practically required | The password or token. For GitHub over HTTPS it **must** be a personal access token. |
+
+**Configure (GitHub):** see [Step 4, Option A](#option-a-https-with-a-personal-access-token).
+
+**Configure (portal login for tests):** Username `test_user`, Password the portal password, ID `paimana-dev-login`, Description `PAIMANA dev portal login (tests)`. Then in the job: **Environment → Use secret text(s) or file(s) → Add → Username and password (separated)**:
+
+| Field | Sample value |
+|---|---|
+| Username Variable | `APP_USER` |
+| Password Variable | `APP_PASS` |
+| Credentials | `PAIMANA dev portal login (tests)` |
+
+Tests read `process.env.APP_USER` and `process.env.APP_PASS`, exactly as locally. Don't use `USERNAME` as a variable name on Windows: it already holds the Windows login.
+
+For a site behind a browser sign-in pop-up (HTTP Basic Auth), bind a second credential to `BASIC_USER` / `BASIC_PASS` and use them in `httpCredentials` in the Playwright config.
+
+### J.5 GitHub App
+
+**What it is:** a login that belongs to an app installed on your GitHub account or organisation, not to a person. Higher API rate limits, survives people leaving, and access is limited to the repositories you choose.
+
+**Needs:** the **GitHub Branch Source** plugin. Without it, this type isn't listed. It connects over **HTTPS**, so it does not help when HTTPS to GitHub is blocked (use SSH, J.6).
+
+**Use when:** Multibranch Pipeline or Organization Folder jobs (Appendices D, E), or a team Jenkins. For a single personal repo, Option A or B in Step 4 is simpler.
+
+**Configure, part 1: on GitHub**
+
+1. **Settings → Developer settings → GitHub Apps → New GitHub App**.
+2. **GitHub App name:** e.g. `shivam-jenkins` (must be unique on GitHub). **Homepage URL:** any URL, e.g. your repo URL.
+3. **Webhook:** untick **Active** (a `localhost` Jenkins can't receive webhooks).
+4. **Repository permissions:** *Contents* → Read-only (Metadata becomes Read-only automatically). Optional: *Commit statuses* → Read and write, to show build results on GitHub.
+5. **Where can this GitHub App be installed?** *Only on this account* → **Create GitHub App**.
+6. Note the **App ID** at the top of the app page.
+7. **Private keys → Generate a private key**: a `.pem` file downloads.
+8. **Install App** (left menu) → your account → **Only select repositories** → pick `Paimana_Dev` → **Install**.
+
+**Configure, part 2: in Jenkins** (choose **GitHub App → Next**)
+
+| Field | Sample value | Status | Purpose |
+|---|---|---|---|
+| Scope / ID / Description | Global / `github-app` / `GitHub App shivam-jenkins` | see J.2 | |
+| App ID | `1234567` | ✅ Mandatory | From step 6. |
+| Key | content of the `.pem` file | ✅ Mandatory | The app's private key. |
+| Owner | *(blank)* or `<owner>` | ⬜ Optional | Needed only if the app is installed on more than one account/organisation. |
+| API endpoint | *(default)* | ⬜ Optional | Change only for GitHub Enterprise Server. |
+
+Click **Test Connection**: success shows the remaining API rate limit. If Jenkins rejects the key format, convert it to PKCS#8 and paste the converted file:
+
+```bat
+openssl pkcs8 -topk8 -inform PEM -outform PEM -in downloaded-key.pem -out converted-key.pem -nocrypt
+```
+
+`openssl` comes with Git for Windows (`C:\Program Files\Git\usr\bin\openssl.exe`).
+
+In the job: Repository URL `https://github.com/<owner>/Paimana_Dev.git`, Credentials `GitHub App shivam-jenkins`.
+
+### J.6 SSH Username with private key
+
+**What it is:** the user name `git` plus an SSH private key. Git uses it for `git@github.com:...` URLs.
+
+| Field | Status | Purpose |
+|---|---|---|
+| Scope / ID / Description | see J.2 | |
+| Username | 🔶 Practically required (for GitHub: `git`) | The SSH user. GitHub ignores everything except `git`. |
+| Treat username as secret | ⬜ Optional | Leave unticked. |
+| Private Key → Enter directly | ✅ Mandatory | Full private key, including the `BEGIN` and `END` lines. |
+| Passphrase | ⚠️ Conditionally mandatory | Only if the key has one. |
+
+**Configure:** see [Step 4, Option B](#option-b-ssh-key-use-when-https-to-github-is-blocked).
+
+**A separate key just for Jenkins (recommended):**
+
+```bat
+REM New key with no passphrase, used only by Jenkins
+ssh-keygen -t ed25519 -C "jenkins-paimana" -f "%USERPROFILE%\.ssh\jenkins_ed25519" -N ""
+REM Copy the PUBLIC key, then add it on GitHub as a read-only Deploy key of the repo
+type %USERPROFILE%\.ssh\jenkins_ed25519.pub | clip
+REM Show the PRIVATE key to paste into Jenkins
+type %USERPROFILE%\.ssh\jenkins_ed25519
+```
+
+A deploy key gives read access to **one** repository only; GitHub won't accept the same key as a deploy key on two repos or as both an account key and a deploy key.
+
+**In build steps:** binding *SSH User Private Key* (Key File Variable `SSH_KEY`) gives the path of a temporary key file, e.g. for `scp -i "%SSH_KEY%" ...`.
+
+### J.7 Secret file
+
+**What it is:** a whole file, stored encrypted. During a build Jenkins writes a temporary copy and gives you its path.
+
+| Field | Status | Purpose |
+|---|---|---|
+| Scope / ID / Description | see J.2 | |
+| File → Choose File | ✅ Mandatory | The file to store. To replace it later: **Update → Choose File**. |
+
+**Typical Playwright use: the env file.** `env\.env.dev` is in `.gitignore`, so the Jenkins checkout doesn't have it, and the config stops with `BASE_URL is missing in env/.env.dev`. Store the file in Jenkins instead:
+
+1. **Add Credentials → Secret file → Next.** File: your local `env\.env.dev`. ID: `paimana-env-dev`. Description: `PAIMANA env file (dev)`.
+2. Job **→ Environment → Use secret text(s) or file(s) → Add → Secret file**: Variable `ENV_FILE`, Credentials `PAIMANA env file (dev)`.
+3. **Build Steps**: copy it into place before the tests (see the variant in [Step 14](#step-14-build-steps)):
+
+   ```bat
+   if not exist env mkdir env
+   copy /Y "%ENV_FILE%" env\.env.dev
+   ```
+
+Other uses: a saved login (`playwright\.auth\user.json`), a service-account JSON, a `.npmrc` with a registry token.
+
+> Delete the copied file at the end of the build if the workspace is shared: add `del env\.env.dev` as the last line, or tick **Delete workspace before build starts**.
+
+### J.8 Secret text
+
+**What it is:** one secret string.
+
+| Field | Status | Purpose |
+|---|---|---|
+| Scope / ID / Description | see J.2 | |
+| Secret | ✅ Mandatory | The value, e.g. an API token. |
+
+**Configure:** **Add Credentials → Secret text → Next**. Secret: the token. ID: `paimana-api-token`. Description: `PAIMANA API token (dev)`.
+
+**Use:** job **→ Environment → Use secret text(s) or file(s) → Add → Secret text**: Variable `API_TOKEN`, Credentials `PAIMANA API token (dev)`. In tests: `process.env.API_TOKEN`, e.g. in an API test header `Authorization: Bearer ${process.env.API_TOKEN}`.
+
+Also used for: a Slack or Teams webhook URL, the *Trigger builds remotely* token, one password where no user name is needed.
+
+Not for Git checkout, and not for non-secret settings such as `BASE_URL` (put those in the env file or a plain job parameter).
+
+### J.9 Certificate
+
+**What it is:** a client certificate and its private key, for servers that ask the browser for a certificate (mutual TLS). Some government and banking portals use this. Most sites don't; skip this type unless a site asks you to choose a certificate.
+
+| Field | Status | Purpose |
+|---|---|---|
+| Scope / ID / Description | see J.2 | |
+| Certificate source | ✅ Mandatory | **Upload PKCS#12 certificate** (a `.p12` / `.pfx` file) or **PEM encoded** (certificate + private key as text). The options shown depend on the Jenkins version. |
+| ↳ Upload → File | ⚠️ Conditionally mandatory | The `.p12` / `.pfx` file. |
+| ↳ PEM → Certificates and Private key | ⚠️ Conditionally mandatory | Paste the `-----BEGIN CERTIFICATE-----` block(s) and the `-----BEGIN PRIVATE KEY-----` block. |
+| Password | ⚠️ Conditionally mandatory | The file's password, if it has one (most `.pfx` files do). Jenkins shows a warning under the file if the password is wrong. |
+
+**Use with Playwright:** job **→ Environment → Use secret text(s) or file(s) → Add → Certificate**: Keystore Variable `CERT_FILE`, Password Variable `CERT_PASS`. Then in `playwright.config.ts`:
+
+```ts
+use: {
+  // Send the client certificate to this site only
+  clientCertificates: [{
+    origin: 'https://secure-portal.example.gov.in',
+    pfxPath: process.env.CERT_FILE!,      // path of the temporary keystore from Jenkins
+    passphrase: process.env.CERT_PASS!,   // its password
+  }],
+},
+```
+
+### J.10 Which type should I create?
+
+| I need to… | Create |
+|---|---|
+| Check out a GitHub repo, HTTPS works | Username with password (token) |
+| Check out a GitHub repo, HTTPS blocked | SSH Username with private key (+ port 443 SSH config) |
+| Check out many repos of an organisation, Multibranch scanning | GitHub App |
+| Give tests a portal user name and password | Username with password → binding *separated* (`APP_USER` / `APP_PASS`) |
+| Give tests the whole git-ignored env file | Secret file → copy to `env\.env.dev` |
+| Give tests one token | Secret text |
+| Open a site that asks for a client certificate | Certificate |
+
+### J.11 Rules for credentials
+
+- One credential per secret, per environment (`paimana-dev-login`, `paimana-prod-login`), with a clear Description.
+- Use read-only tokens and deploy keys for checkout; Jenkins never needs to push.
+- Never `echo` a secret in a build step to "check" it; the mask can be bypassed (e.g. printing it character by character).
+- When someone leaves or a secret may have leaked: change it at the source (GitHub, the portal), then **Update** the credential.
+- Credentials created inside a **Folder** (Appendix G) are visible only to jobs in that folder.
+
+## Appendix K: Mandatory Fields for Every Job Type (Quick Reference)
+
+What you **must** fill in for each job type, and how: type a value, choose from a list, tick a box, paste text or attach a file. Optional fields are left out; see Part C and Appendices B to G for them.
+
+**Action legend**
+
+| Action | Meaning |
+|---|---|
+| **Enter** | Type a value into a text box |
+| **Select** | Choose from a dropdown, radio button or list |
+| **Tick** | Tick a checkbox |
+| **Paste** | Paste multi-line text (a script, a key) |
+| **Attach** | Upload a file with *Choose File* |
+| **Commit** | Put a file in the Git repository (not in Jenkins) |
+
+**Status legend:** ✅ Mandatory · ⚠️ Conditionally mandatory (only once you choose its parent option) · 🔶 Practically required (Jenkins saves without it, but the job does nothing useful) · — not part of this job type.
+
+### K.1 Overview: all job types side by side
+
+| What must be provided | Freestyle | Pipeline | Multibranch Pipeline | Organization Folder | Multi-configuration (Matrix) | Folder |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|
+| Item name (New Item) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Item type (New Item) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| SCM: Git selected | 🔶 | — | — | — | 🔶 | — |
+| Pipeline → Definition | — | ✅ | — | — | — | — |
+| Pipeline script (typed in Jenkins) | — | ⚠️ | — | — | — | — |
+| Repository URL | ⚠️ | ⚠️ | ⚠️ | — | ⚠️ | — |
+| Owner (organisation / user) | — | — | — | ✅ | — | — |
+| Credentials (private repo) | ⚠️ | ⚠️ | 🔶 | 🔶 | ⚠️ | — |
+| Branch Specifier | ⚠️ | ⚠️ | — (branches are discovered) | — | ⚠️ | — |
+| Branch Sources → Add source | — | — | 🔶 | — | — | — |
+| Repository Sources | — | — | — | ✅ | — | — |
+| Script Path (Jenkinsfile location) | — | ⚠️ | ✅ (default `Jenkinsfile`) | ✅ (default `Jenkinsfile`) | — | — |
+| `Jenkinsfile` committed in the repo | — | ⚠️ | ✅ | ✅ | — | — |
+| Build step with a command | 🔶 | — | — | — | 🔶 | — |
+| Configuration Matrix: axis name + values | — | — | — | — | 🔶 | — |
+| Anything else | — | — | — | — | — | Nothing: the name is enough |
+
+### K.2 Freestyle project
+
+| Section | Field | Status | Action | Sample value |
+|---|---|---|---|---|
+| New Item | Enter an item name | ✅ | Enter | `Paimana_Dev` |
+| New Item | Item type | ✅ | Select | Freestyle project |
+| Source Code Management | SCM | 🔶 | Select | Git |
+| ↳ Git | Repository URL | ⚠️ (Git selected) | Enter | `git@github.com:<owner>/Paimana_Dev.git` |
+| ↳ Git | Credentials | ⚠️ (private repo, always for SSH) | Select | `github-ssh` |
+| ↳ Git | Branch Specifier | ⚠️ (Git selected) | Enter | `*/master` |
+| Build Steps | Add build step | 🔶 | Select | Execute Windows batch command |
+| ↳ Execute Windows batch command | Command | ⚠️ (step added) | Paste | `call npm ci` … (Step 14) |
+| Post-build Actions | Publish HTML reports → HTML directory to archive | ⚠️ (action added) | Enter | `playwright-report` |
+| ↳ Publish HTML reports | Index page[s] | ⚠️ (action added) | Enter | `index.html` |
+| Post-build Actions | E-mail Notification → Recipients | ⚠️ (action added) | Enter | `qa-team@example.com` |
+
+### K.3 Pipeline
+
+| Section | Field | Status | Action | Sample value |
+|---|---|---|---|---|
+| New Item | Enter an item name | ✅ | Enter | `Paimana_Dev_Pipeline` |
+| New Item | Item type | ✅ | Select | Pipeline |
+| Pipeline | Definition | ✅ | Select | Pipeline script from SCM |
+| **If "Pipeline script":** | Script | ⚠️ | Paste | the Jenkinsfile content (Appendix I) |
+| **If "Pipeline script from SCM":** | SCM | ⚠️ | Select | Git |
+| ↳ | Repository URL | ⚠️ | Enter | `git@github.com:<owner>/Paimana_Dev.git` |
+| ↳ | Credentials | ⚠️ (private repo) | Select | `github-ssh` |
+| ↳ | Branch Specifier | ⚠️ | Enter | `*/master` |
+| ↳ | Script Path | ⚠️ (default filled) | Enter | `Jenkinsfile` |
+| Git repository | `Jenkinsfile` at that path | ⚠️ (from SCM) | Commit | file from Appendix I |
+
+### K.4 Multibranch Pipeline
+
+| Section | Field | Status | Action | Sample value |
+|---|---|---|---|---|
+| New Item | Enter an item name | ✅ | Enter | `Paimana_Branches` |
+| New Item | Item type | ✅ | Select | Multibranch Pipeline |
+| Branch Sources | Add source | 🔶 | Select | Git (or GitHub) |
+| ↳ Git source | Project Repository | ⚠️ (source added) | Enter | `git@github.com:<owner>/Paimana_Dev.git` |
+| ↳ GitHub source | Repository HTTPS URL | ⚠️ (source added) | Enter | `https://github.com/<owner>/Paimana_Dev` |
+| ↳ either source | Credentials | 🔶 (GitHub source) / ⚠️ (private Git repo) | Select | `github-ssh` or `github-app` |
+| Build Configuration | Mode | ✅ (default) | Select | by Jenkinsfile |
+| Build Configuration | Script Path | ✅ (default) | Enter | `Jenkinsfile` |
+| Git repository | `Jenkinsfile` in **each** branch to build | ✅ | Commit | file from Appendix I |
+| Scan Multibranch Pipeline Triggers | Interval | ⚠️ (if *Periodically* ticked) | Select | `1 hour` |
+
+### K.5 Organization Folder
+
+| Section | Field | Status | Action | Sample value |
+|---|---|---|---|---|
+| New Item | Enter an item name | ✅ | Enter | `Shivam_Org` |
+| New Item | Item type | ✅ | Select | Organization Folder |
+| Projects | Repository Sources | ✅ | Select | GitHub Organization |
+| ↳ GitHub Organization | Owner | ✅ | Enter | `<owner>` |
+| ↳ GitHub Organization | Credentials | 🔶 | Select | `github-app` (or a token credential) |
+| Project Recognizers | Pipeline Jenkinsfile → Script Path | ✅ (default) | Enter | `Jenkinsfile` |
+| Git repositories | `Jenkinsfile` in each repo to build | ✅ | Commit | file from Appendix I |
+| Scan Organization Triggers | Interval | ⚠️ (if *Periodically* ticked) | Select | `1 day` |
+
+### K.6 Multi-configuration project (Matrix)
+
+| Section | Field | Status | Action | Sample value |
+|---|---|---|---|---|
+| New Item | Enter an item name | ✅ | Enter | `Paimana_Matrix` |
+| New Item | Item type | ✅ | Select | Multi-configuration project (needs the Matrix Project plugin) |
+| Source Code Management | Repository URL / Credentials / Branch Specifier | Same as Freestyle (K.2) | Enter / Select | same as K.2 |
+| Configuration Matrix | Add axis | 🔶 | Select | User-defined Axis |
+| ↳ User-defined Axis | Name | ⚠️ (axis added) | Enter | `BROWSER` |
+| ↳ User-defined Axis | Values | ⚠️ (axis added) | Enter | `chrome edge firefox webkit` (space-separated) |
+| ↳ Agents / Label expression axis | Name + nodes / labels | ⚠️ (axis added) | Enter / Tick | `NODE`, tick the agents |
+| ↳ JDK axis | JDK installations | ⚠️ (axis added) | Tick | the JDKs under **Tools** |
+| Build Steps | Command | 🔶 | Paste | `call npx playwright test --project=%BROWSER%` |
+
+### K.7 Folder
+
+| Section | Field | Status | Action | Sample value |
+|---|---|---|---|---|
+| New Item | Enter an item name | ✅ | Enter | `PAIMANA` |
+| New Item | Item type | ✅ | Select | Folder |
+| *(everything else)* | — | ⬜ Optional | — | — |
+
+### K.8 Options that make other fields mandatory (all job types)
+
+These fields become mandatory **only after** you tick or add the option in the first column.
+
+| When you tick / add… | You must then fill… | Action | Sample value | Job types |
+|---|---|---|---|---|
+| Discard old builds | Days to keep builds **or** Max # of builds to keep | Enter | `20` | All except Folder |
+| This project is parameterized → Add Parameter | Name (and Choices for a Choice Parameter) | Enter | `RUN_MODE`; `headed` / `headless` | Freestyle, Pipeline, Matrix |
+| Restrict where this project can be run | Label Expression | Enter | `windows` | Freestyle, Matrix |
+| Advanced → Use custom workspace | Directory | Enter | `D:\ci\paimana` | Freestyle, Matrix |
+| Trigger builds remotely | Authentication Token | Enter | `paimana-run-7f3k` | Freestyle, Pipeline, Matrix |
+| Build after other projects are built | Projects to watch | Enter | `Paimana_API` | Freestyle, Pipeline, Matrix |
+| Build periodically | Schedule | Enter | `H 2 * * 1-5` | Freestyle, Pipeline, Matrix |
+| Poll SCM | Schedule | Enter | `H/15 * * * *` | Freestyle, Pipeline, Matrix |
+| Use secret text(s) or file(s) → Add binding | Variable name(s) + Credentials | Enter + Select | `ENV_FILE` + `PAIMANA env file (dev)` | Freestyle, Matrix (Pipeline: `withCredentials` in the Jenkinsfile) |
+| Terminate a build if it's stuck | Time-out strategy + Timeout minutes | Select + Enter | Absolute, `30` | Freestyle, Matrix (Pipeline: `timeout()` in the Jenkinsfile) |
+| Add build step | The step's command / goals / tasks | Paste / Enter | batch commands | Freestyle, Matrix |
+| Archive the artifacts | Files to archive | Enter | `playwright-report/**` | Freestyle, Matrix |
+| Publish JUnit test result report | Test report XMLs | Enter | `results.xml` | Freestyle, Matrix |
+| Publish HTML reports | HTML directory to archive + Index page[s] | Enter | `playwright-report` + `index.html` | Freestyle, Matrix (Pipeline: `publishHTML`) |
+| Build other projects | Projects to build | Enter | `Paimana_Deploy` | Freestyle, Matrix |
+| E-mail Notification | Recipients | Enter | `qa-team@example.com` | Freestyle, Matrix (Pipeline: `mail`) |
+| Periodically if not otherwise run | Interval | Select | `1 hour` | Multibranch, Organization Folder |
+
+### K.9 Credentials: what to enter, paste or attach
+
+Every type also needs **Scope** (✅, Select: *Global*). **ID** and **Description** are ⬜ Optional but recommended. Details in [Appendix J](#appendix-j-credential-types-all-six-explained).
+
+| Credential type | Must provide | Action | Sample value |
+|---|---|---|---|
+| Username with password | Username | Enter | GitHub user name / `test_user` |
+| | Password | Enter | personal access token / portal password |
+| GitHub App | App ID | Enter | `1234567` |
+| | Key | Paste | content of the app's `.pem` file |
+| SSH Username with private key | Username | Enter | `git` |
+| | Private Key → Enter directly | Paste | content of `id_ed25519` (not `.pub`) |
+| | Passphrase | Enter (⚠️ only if the key has one) | — |
+| Secret file | File | Attach | `env\.env.dev` |
+| Secret text | Secret | Enter | API token |
+| Certificate | Certificate source | Select | Upload PKCS#12 certificate |
+| | File (PKCS#12) **or** Certificates + Private key (PEM) | Attach / Paste | `client.pfx` |
+| | Password | Enter (⚠️ if the file has one) | the `.pfx` password |
+
+### K.10 One-time Jenkins setup (Part A)
+
+| Where | Must provide | Status | Action | Sample value |
+|---|---|---|---|---|
+| Plugins | Git, HTML Publisher | ✅ | Tick + Install | — |
+| Plugins | Mailer | 🔶 (for e-mail) | Tick + Install | — |
+| Credentials | One Git credential | 🔶 (private repo) | see K.9 | `github-ssh` |
+| System → Jenkins Location | Jenkins URL | 🔶 | Enter | `http://localhost:8080/` |
+| System → E-mail Notification | SMTP server | ⚠️ (if e-mail is used) | Enter | `smtp.gmail.com` |
+| ↳ Use SMTP Authentication | User Name + Password | ⚠️ (when ticked) | Enter | Gmail address + app password |
+| ↳ Use TLS + SMTP Port | Port | ⚠️ (when ticked) | Tick + Enter | `587` |
+| Start command or Script Console | Report CSP setting | ⚠️ (to view Playwright reports) | Enter / Paste | `-Dhudson.model.DirectoryBrowserSupport.CSP=""` |
 
 ---
 
