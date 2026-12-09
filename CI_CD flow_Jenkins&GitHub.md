@@ -13,10 +13,19 @@
 5. [Verification Commands](#5-verification-commands--use-before-every-commitpush)
 6. [Day-to-Day Workflow](#6-day-to-day-workflow-after-initial-setup)
 7. [Quick Reference — Command Purpose Table](#7-quick-reference--command-purpose-table)
-   - [Staging a single file](#staging-a-single-file--why-quote-the-filename)
-   - [Managing remotes](#managing-remotes--the-three-commands-together)
-   - [Creating a new branch](#creating-a-new-branch--create-switch-then-push)
-   - [Checking how many branches the GitHub repo has](#checking-how-many-branches-the-github-repo-has)
+   - [7.1 Create files of different types](#71-create-files-of-different-types)
+   - [7.2 Branches and remotes](#72-branches-and-remotes)
+      - [Creating a new branch](#creating-a-new-branch--create-switch-then-push)
+      - [Switching between branches](#switching-between-branches)
+      - [Renaming master to main](#renaming-master-to-main-and-pushing-it-as-a-new-branch)
+      - [Checking how many branches the GitHub repo has](#checking-how-many-branches-the-github-repo-has)
+      - [Managing remotes](#managing-remotes--the-three-commands-together)
+      - [Pointing a project at a different GitHub repository](#pointing-a-project-at-a-different-github-repository)
+      - [Switching a remote from HTTPS to SSH](#switching-a-remote-from-https-to-ssh)
+   - [7.3 Push a project](#73-push-a-project)
+      - [Staging a single file](#staging-a-single-file--why-quote-the-filename)
+      - [Push commands and options](#push-commands-and-options)
+   - [7.4 Issues and how to fix them](#74-issues-and-how-to-fix-them)
 8. [Troubleshooting: Fixing a Hijacked Parent Remote](#8-troubleshooting-fixing-a-hijacked-parent-remote)
 9. [Undoing / Reverting Pushes](#9-undoing--reverting-pushes)
    - [Remove specific files/folders](#remove-specific-filesfolders-from-tracking-without-deleting-them-locally)
@@ -53,10 +62,15 @@ Every section below ends with a **⬆ Back to top** link.
 
 ```bat
 @echo off
+REM "@echo off" must stay the FIRST line: it hides the commands, so the window shows only their output
 echo Starting Jenkins with JDK 21...
+REM Point JAVA_HOME at JDK 21 for this window only (quotes keep the space in Program Files)
 set "JAVA_HOME=C:\Program Files\Java\jdk-21.0.12"
+REM Go to the folder that holds jenkins.war (/d also switches the drive)
 cd /d C:\Users\shiva\OneDrive\Jenkins
+REM Start Jenkins with that JDK's java.exe (dashboard: http://localhost:8080/)
 "%JAVA_HOME%\bin\java" -jar jenkins.war
+REM Keep the window open; closing it stops Jenkins
 pause
 ```
 
@@ -66,9 +80,12 @@ Double-click to run. Watch the console for the initial admin password on first l
 
 Windows often saves `Jenkinsfile` as `Jenkinsfile.txt`. Jenkins requires the exact filename with no extension.
 
-```bash
+```bat
+REM Go into the project folder; git works on the repo it finds from here
 cd C:\Users\shiva\OneDrive\JavaSelenium\paimana_1point1
+REM Rename: remove the .txt that Notepad added
 ren Jenkinsfile.txt Jenkinsfile
+REM List the file: the name must be exactly Jenkinsfile, nothing after it
 dir Jenkinsfile
 ```
 
@@ -76,15 +93,19 @@ dir Jenkinsfile
 
 View file content directly in CMD:
 
-```bash
+```bat
+REM Print the file's content in the window to check it
 type Jenkinsfile
 ```
 
 Commit it:
 
-```bash
+```bat
+REM Stage only this file for the next commit (quotes protect spaces in names)
 git add Jenkinsfile
+REM Save the staged changes as one commit with this message
 git commit -m "Add Jenkinsfile"
+REM Upload your new commits to the linked GitHub branch
 git push
 ```
 
@@ -131,15 +152,24 @@ If `git remote -v` shows a URL that isn't yours, or `git status` doesn't mention
 
 Run this exact sequence any time you start a new project and want it as its own GitHub repo.
 
-```bash
+```bat
+REM Go into the project folder; git works on the repo it finds from here
 cd <project-folder>
+REM Create a new, empty Git repository (.git) in THIS folder
 git init
+REM Check this folder has its own hidden .git folder ("File Not Found" = no repo here yet)
 dir /a:h .git
+REM Stage every new and changed file in this folder
 git add .
+REM Show staged, unstaged and untracked files (paths must not start with ../)
 git status
+REM Save the staged changes as one commit with this message
 git commit -m "Initial commit"
+REM Link this repo to the GitHub repository, under the name "origin"
 git remote add origin <url-from-GitHub>
+REM Rename the current branch to main (-M = even if that name already exists)
 git branch -M main
+REM Upload main to GitHub and link it (-u), so a plain "git push" works next time
 git push -u origin main
 ```
 
@@ -159,14 +189,17 @@ git push -u origin main
 
 **Rename to `master` instead**, if you want consistency with an older repo:
 
-```bash
+```bat
+REM Rename the current branch to master (-M = even if that name already exists)
 git branch -M master
+REM Upload master to GitHub and link it (-u), so a plain "git push" works next time
 git push -u origin master
 ```
 
 Check your current branch name first if unsure:
 
-```bash
+```bat
+REM List local branches; * marks the one you are on
 git branch
 ```
 
@@ -198,9 +231,12 @@ After step 9, run the checks in [Section 3](#3-verify-remote-linked-committed-an
 
 Once `origin` and upstream tracking are set, every future change is three commands:
 
-```bash
+```bat
+REM Stage every new and changed file in this folder
 git add .
+REM Save the staged changes as one commit with this message
 git commit -m "what changed"
+REM Upload your new commits to the linked GitHub branch
 git push
 ```
 
@@ -212,84 +248,158 @@ No `-u origin main` needed again — upstream is already remembered.
 
 ## 7. Quick Reference — Command Purpose Table
 
+Four parts, in the order you use them:
+
+| Part | Covers |
+|---|---|
+| [7.1 Create files](#71-create-files-of-different-types) | Empty or starter files of any type: `.ts`, `.js`, `.java`, `.xml`, `.json`, `.md`, `.env`, `.gitignore`, `Jenkinsfile`, `.bat`, folders |
+| [7.2 Branches and remotes](#72-branches-and-remotes) | Create, name, rename, switch, verify and count branches; link, check and change the GitHub URL; switch HTTPS → SSH |
+| [7.3 Push a project](#73-push-a-project) | Stage, commit, push (`-u`, `--force`, `--force-with-lease`, `--dry-run`, …), sync with GitHub |
+| [7.4 Issues and how to fix them](#74-issues-and-how-to-fix-them) | Error message → cause → fix, plus the conflict commands |
+
+All commands are for **Command Prompt** (`D:\...>`). Lines starting with `REM` are comments and can be pasted as-is. PowerShell versions are given where the command differs.
+
+### 7.1 Create files of different types
+
+#### Which command creates which file
+
+| File type | Example | Command Prompt (`D:\...>`) | PowerShell (`PS D:\...>`) |
+|---|---|---|---|
+| Any empty file | `notes.txt` | `type nul > notes.txt` | `New-Item -ItemType File notes.txt` |
+| Folder (and sub-folders) | `src\test\java\tests` | `mkdir src\test\java\tests` | `New-Item -ItemType Directory src\test\java\tests -Force` |
+| Playwright test (TypeScript) | `tests\login.spec.ts` | `type nul > tests\login.spec.ts` | `New-Item -ItemType File tests\login.spec.ts` |
+| JavaScript | `utils\helpers.js` | `type nul > utils\helpers.js` | `New-Item -ItemType File utils\helpers.js` |
+| Java class | `src\test\java\tests\HomePageTest.java` | `type nul > src\test\java\tests\HomePageTest.java` | `New-Item -ItemType File src\test\java\tests\HomePageTest.java` |
+| TestNG / Maven XML | `testng.xml` | `type nul > testng.xml` | `New-Item -ItemType File testng.xml` |
+| JSON | `package.json` | `npm init -y` (creates a filled-in one) | `npm init -y` |
+| Markdown | `README.md` | `echo # PAIMANA tests> README.md` | `Set-Content README.md "# PAIMANA tests"` |
+| Environment file | `.env` | `type nul > .env` | `New-Item -ItemType File .env` |
+| Git ignore list | `.gitignore` | `echo node_modules/> .gitignore` | `Set-Content .gitignore "node_modules/"` |
+| Jenkinsfile (no extension) | `Jenkinsfile` | `type nul > Jenkinsfile` | `New-Item -ItemType File Jenkinsfile` |
+| Batch script | `start-jenkins.bat` | `type nul > start-jenkins.bat` | `New-Item -ItemType File start-jenkins.bat` |
+| Properties | `config.properties` | `type nul > config.properties` | `New-Item -ItemType File config.properties` |
+
+#### Create files step by step (Command Prompt)
+
+```bat
+REM Go to the project folder first: new files are created in the CURRENT folder
+cd /d D:\Projects\paimanaUAT_login
+
+REM ----- Folders -----
+REM Create a folder; also creates any missing parent folders (src, test, java)
+mkdir src\test\java\tests
+REM Create a folder only if it doesn't exist (no "already exists" error)
+if not exist fixtures mkdir fixtures
+
+REM ----- Empty files of any type -----
+REM "type nul >" writes nothing into a new file = empty file. Works for every extension
+type nul > tests\login.spec.ts
+type nul > fixtures\fixtures.ts
+type nul > testng.xml
+type nul > Jenkinsfile
+type nul > .env
+
+REM ----- Files with a first line already in them -----
+REM ">" creates (or OVERWRITES) the file with this one line; no space before ">"
+echo node_modules/> .gitignore
+REM ">>" ADDS a line at the end of an existing file
+echo .env>> .gitignore
+echo playwright-report/>> .gitignore
+REM Several lines at once: put them in brackets, separated by "&"
+(echo BASE_URL=https://iigdev.uatnegd.online& echo APP_USER=your_user& echo APP_PASS=your_password)> .env
+
+REM ----- package.json -----
+REM Create a package.json with default values (name, version, scripts)
+npm init -y
+
+REM ----- Open a file to edit it -----
+REM Notepad (asks "create new file?" if it doesn't exist: click Yes)
+notepad tests\login.spec.ts
+REM VS Code
+code tests\login.spec.ts
+
+REM ----- Check -----
+REM List files, including hidden ones such as .env and .gitignore
+dir /a
+REM Show a file's content in the window
+type .gitignore
+```
+
+#### Notepad adds `.txt` by mistake
+
+Notepad's *Save as type: Text Documents* turns `Jenkinsfile` into `Jenkinsfile.txt` and `.env` into `.env.txt`, and Jenkins / dotenv then can't find them. Either create the file with `type nul >` first and then open it with `notepad`, or choose **Save as type: All files (\*.\*)** in Notepad.
+
+```bat
+REM Show files whose name starts with "Jenkinsfile" or ".env" (/a = include hidden)
+dir /a Jenkinsfile* .env*
+REM Remove the .txt that Notepad added
+ren Jenkinsfile.txt Jenkinsfile
+ren .env.txt .env
+```
+
+#### File names with spaces
+
+```bat
+REM Quotes keep a name with spaces together as ONE file name
+type nul > "Collections and Arrays.md"
+REM Without quotes, cmd would create a file called "Collections" and fail on the rest
+```
+
+### 7.2 Branches and remotes
+
+#### Branch commands
+
 | When | Command |
 |---|---|
-| Check current folder contents | `dir` |
-| Enter a folder | `cd <path>` |
-| Start a new repo here | `git init` |
-| Confirm repo is isolated (not inherited) | `git rev-parse --show-toplevel` |
-| Confirm `.git` physically exists | `dir /a:h .git` |
-| Stage all changes | `git add .` |
-| Stage one specific file | `git add "filename.ext"` — e.g. `git add "playwright.config.ts"` |
-| Stage multiple specific files | `git add "file1.ts" "file2.ts"` |
-| Check what's staged/unstaged | `git status` |
-| Commit staged changes | `git commit -m "message"` |
-| Link to GitHub | `git remote add origin <url>` |
-| Check which remote(s) are linked | `git remote -v` |
-| Remove a remote | `git remote remove origin` |
-| Rename branch | `git branch -M main` (or `master`) |
-| Check current branch | `git branch` |
+| Start a new repo here (creates the first branch, usually `master`) | `git init` |
+| Start a new repo with `main` as the first branch | `git init -b main` |
+| Show the current branch (`*` marks it) | `git branch` |
+| Show only the current branch's name | `git branch --show-current` |
+| Set / rename the **current** branch | `git branch -M main` (or `master`) |
+| Rename a **specific** local branch (old → new) | `git branch -m master main` |
 | Create a new branch and switch to it | `git checkout -b <branch-name>` (or `git switch -c <branch-name>`) |
 | Create a branch without switching to it | `git branch <branch-name>` |
 | Switch to an existing branch | `git checkout <branch-name>` (or `git switch <branch-name>`) |
-| Push a new branch to GitHub (first time) | `git push -u origin <branch-name>` |
-| List branches on GitHub (remote) | `git branch -r` |
+| Switch back to the previous branch | `git switch -` |
+| Link the current branch to its GitHub branch (no push) | `git branch -u origin/<branch-name>` |
+| Show each branch's linked GitHub branch and ahead/behind count | `git branch -vv` |
+| List branches on GitHub (as of the last fetch) | `git branch -r` |
 | List all branches (local + remote) | `git branch -a` |
 | Ask GitHub directly for its branch list | `git ls-remote --heads origin` |
 | Count how many branches are on GitHub | `git ls-remote --heads origin \| find /c "refs/heads/"` |
-| Refresh remote branch list (drop deleted ones) | `git fetch --prune` |
-| Download GitHub's commits without merging them | `git fetch origin` |
-| See commits GitHub has that you don't | `git log --oneline main..origin/main` |
-| Merge GitHub's commits into your local branch | `git pull --no-rebase origin main` |
-| Conflict — use local file, remove GitHub's | `git checkout --ours <file>` |
-| Conflict — remove local file, use GitHub's | `git checkout --theirs <file>` |
-| Pull an old version of a file out of history | `git show <commit-hash>:<file> > <new-file-name>` |
-| Conflict — delete the file instead of keeping it | `git rm <file>` |
-| List files still conflicted | `git diff --name-only --diff-filter=U` |
-| Find leftover conflict markers in tracked files | `git grep -n "<<<<<<<"` |
-| Give up on a merge/pull, restore pre-pull state | `git merge --abort` |
-| Give up on a rebase | `git rebase --abort` |
-| Continue a rebase after fixing a conflict | `git rebase --continue` |
-| Park uncommitted edits / bring them back | `git stash` / `git stash pop` |
-| Push and set tracking (first time) | `git push -u origin main` |
-| Push (after tracking is set) | `git push` |
-| View commit history | `git log --oneline` |
-| View exact changes before commit | `git diff` |
-| List all tracked files | `git ls-files` |
-| Rename a file (Windows) | `ren OldName NewName` |
-| View a file's content in CMD | `type filename` |
+| Refresh the remote branch list (drop deleted ones) | `git fetch --prune` |
+| Delete a local branch (already merged) | `git branch -d <branch-name>` |
+| Delete a local branch (even if not merged) | `git branch -D <branch-name>` |
+| Delete a branch on GitHub | `git push origin --delete <branch-name>` |
 
-### Staging a single file — why quote the filename
+`-m` vs `-M`: both rename. `-M` also overwrites a branch that already has the new name; `-m` refuses, which is safer.
 
-Quotes matter whenever a filename has spaces or special characters — common in this project set (e.g. `"Coolections and Arrays"`). Without quotes, CMD treats each space-separated word as a *separate* argument and Git tries to stage files that don't exist.
+#### Verify the repository and branch
 
-```bash
-git add "Jenkinsfile"
-git add "playwright.config.ts"
-git add "src/main/java/com/paimana/pages/HomePage.java"
+```bat
+REM Is this folder its own repo? Must print THIS project's path, not a parent folder's
+git rev-parse --show-toplevel
+REM Does a .git folder exist here? ("File Not Found" = no repo of its own yet)
+dir /a:h .git
+REM Which branch am I on? Prints just the name, e.g. main
+git branch --show-current
+REM Every local branch, its last commit, and the GitHub branch it is linked to,
+REM e.g. "* main 5ae9cdf [origin/main] ..." ; "[origin/main: ahead 1]" = 1 commit not pushed
+git branch -vv
+REM Short status: first line shows branch and link, e.g. "## main...origin/main"
+git status -sb
 ```
 
-Quotes are optional for simple filenames with no spaces, but using them every time removes the guesswork.
-
-### Managing remotes — the three commands together
-
-These three are used as a set whenever a repo is linked to the wrong GitHub URL, or you need to check/replace it.
-
-| Step | Command | Result |
-|---|---|---|
-| 1. Check what's currently linked | `git remote -v` | Prints the URL for `(fetch)` and `(push)` — or nothing, if none is set |
-| 2. Remove it | `git remote remove origin` | Unlinks the repo from that URL — local commits are untouched |
-| 3. Re-link to the correct URL | `git remote add origin <correct-url>` | Points the repo at the right GitHub repository |
-
-Full walkthrough of when and why to use this sequence: see [Section 8 — Troubleshooting: Fixing a Hijacked Parent Remote](#8-troubleshooting-fixing-a-hijacked-parent-remote).
-
-### Creating a new branch — create, switch, then push
+#### Creating a new branch — create, switch, then push
 
 A new branch exists only on your machine until it is pushed. Three steps every time:
 
-```bash
+```bat
+REM Create branch feature-login from the current commit and switch to it
 git checkout -b feature-login
+REM List local branches; * marks the one you are on
 git branch
+REM Upload feature-login to GitHub and link it (-u), so a plain "git push" works next time
 git push -u origin feature-login
 ```
 
@@ -303,7 +413,59 @@ git push -u origin feature-login
 
 Branch names can't contain spaces — use hyphens (`feature-login`) or slashes (`feature/login`).
 
-### Checking how many branches the GitHub repo has
+#### Switching between branches
+
+```bat
+REM Commit (or stash) your changes first: switching with uncommitted edits can be refused
+git status
+REM Switch to an existing local branch
+git switch main
+REM Switch to a branch that exists only on GitHub: Git creates the local copy and links it
+git fetch origin
+git switch QA_Testing
+REM Go back to the branch you were on before
+git switch -
+REM Confirm where you are
+git branch --show-current
+```
+
+#### Renaming master to main and pushing it as a new branch
+
+**Situation:** `git init` named your local branch `master`, but you want to push it as `main`. `git push origin main` fails because no local branch called `main` exists yet:
+
+```
+error: src refspec main does not match any
+```
+
+```bat
+REM See the current branch name (* marks it); git init usually creates "master"
+git branch
+REM Rename the local branch master -> main. -m = rename; only the NAME changes, the commits stay the same
+git branch -m master main
+REM Create "main" on GitHub with this project's code, and link it (-u) so plain "git push" works next time
+git push -u origin main
+REM Check: should say "Your branch is up to date with 'origin/main'"
+git status
+```
+
+If the GitHub repository already has a `master` branch with **another project's** code, pushing `main` adds a separate branch and leaves `master` untouched:
+
+| Command | Effect on GitHub's existing `master` |
+|---|---|
+| `git push -u origin main` | ✅ None: creates a separate `main` branch |
+| `git push origin master` | ❌ Rejected: the two histories don't match |
+| `git push --force origin master` | ⛔ Replaces the other project's code on `master`: never run this |
+
+Things to know when two projects share one repository:
+
+- **The branches are unrelated.** `main` and `master` share no history, so you can't merge one into the other or open a pull request between them.
+- **GitHub shows `master` by default.** Visitors see the other project unless they switch to `main` (or you change the default branch under **Settings → General → Default branch**).
+- **CI runs on both branches.** A GitHub Actions workflow that runs on pushes to `main` and `master` will fail on `main` until that project's secrets (e.g. `BASE_UAT`, `BASE_CRIP`, `APP_USER`, `APP_PASS`) are added under **Settings → Secrets and variables → Actions**.
+- **Sign-in:** a remote added with an `https://` URL may ask you to sign in; an SSH URL (`git@github.com:...`) uses your SSH key instead.
+
+**Better: keep each project in its own repository** (see *Pointing a project at a different GitHub repository* below).
+
+#### Checking how many branches the GitHub repo has
 
 `git branch` on its own lists **local** branches only — it says nothing about what's on GitHub. Use these instead:
 
@@ -316,14 +478,252 @@ Branch names can't contain spaces — use hyphens (`feature-login`) or slashes (
 
 `git branch -r` can be stale — a branch deleted on GitHub still shows up until you refresh the list:
 
-```bash
+```bat
+REM Refresh the remote-branch list and drop branches deleted on GitHub
 git fetch --prune
+REM List GitHub's branches as of the last fetch
 git branch -r
 ```
 
 `git ls-remote --heads origin` never has this problem because it talks to GitHub directly, so it's the one to trust when the exact number matters.
 
 **Browser check:** open the repo on github.com — the count is shown next to the branch dropdown (e.g. **3 Branches**). Click it to see every branch, who last committed to it, and how far ahead/behind the default branch it is.
+
+#### Remote commands
+
+| When | Command |
+|---|---|
+| Check which GitHub URL is linked | `git remote -v` |
+| Link to GitHub (first time) | `git remote add origin <url>` |
+| Change the URL (another repo, or HTTPS → SSH) | `git remote set-url origin <new-url>` |
+| Remove the link | `git remote remove origin` |
+| Show details: URL, branches, what is ahead/behind | `git remote show origin` |
+
+#### Managing remotes — the three commands together
+
+These three are used as a set whenever a repo is linked to the wrong GitHub URL, or you need to check/replace it.
+
+| Step | Command | Result |
+|---|---|---|
+| 1. Check what's currently linked | `git remote -v` | Prints the URL for `(fetch)` and `(push)` — or nothing, if none is set |
+| 2. Remove it | `git remote remove origin` | Unlinks the repo from that URL — local commits are untouched |
+| 3. Re-link to the correct URL | `git remote add origin <correct-url>` | Points the repo at the right GitHub repository |
+
+`git remote set-url origin <correct-url>` does steps 2 and 3 in one command. Full walkthrough of when and why to use this sequence: see [Section 8 — Troubleshooting: Fixing a Hijacked Parent Remote](#8-troubleshooting-fixing-a-hijacked-parent-remote).
+
+#### Pointing a project at a different GitHub repository
+
+Use `set-url` to change where `origin` points, without removing and re-adding it. First create the new, empty repository on GitHub ([Section 2](#2-creating-a-new-github-repository)).
+
+```bat
+REM Show the current GitHub URL (fetch and push)
+git remote -v
+REM Point origin at the new, empty repository instead (HTTPS form)
+git remote set-url origin https://github.com/ShivamPandit1213/paimanaUAT_login.git
+REM Check the URL changed
+git remote -v
+REM Rename the local branch to main (skip if "git branch" already shows main)
+git branch -m master main
+REM Upload to the new repository and link the branch
+git push -u origin main
+```
+
+| Command | Use when |
+|---|---|
+| `git remote set-url origin <new-url>` | `origin` exists and should point somewhere else (one step) |
+| `git remote remove origin` + `git remote add origin <url>` | Same result in two steps |
+| `git remote add origin <url>` | No `origin` yet (`git remote -v` prints nothing) |
+
+`.env` and other git-ignored files are never uploaded, whichever repository you push to.
+
+#### Switching a remote from HTTPS to SSH
+
+| | HTTPS | SSH |
+|---|---|---|
+| URL form | `https://github.com/<owner>/<repo>.git` | `git@github.com:<owner>/<repo>.git` |
+| Login | Browser / personal access token | SSH key on your PC, added to GitHub |
+| When blocked | `Failed to connect to github.com port 443` / `Connection was reset` | `port 22: Connection timed out` → use port 443 (below) |
+
+```bat
+REM 1. Check an SSH key exists (id_ed25519 and id_ed25519.pub)
+dir %USERPROFILE%\.ssh
+REM    If not: create one (no passphrase); then add the .pub on GitHub → Settings → SSH and GPG keys
+ssh-keygen -t ed25519 -C "your-github-email@example.com" -f "%USERPROFILE%\.ssh\id_ed25519" -N ""
+REM    Copy the PUBLIC key to paste on GitHub
+type %USERPROFILE%\.ssh\id_ed25519.pub | clip
+
+REM 2. Test the SSH login. Success = "Hi <user>! You've successfully authenticated"
+REM    (first time it asks "continue connecting (yes/no)?": type yes)
+ssh -T git@github.com
+
+REM 3. Change the repo's URL from HTTPS to SSH
+git remote set-url origin git@github.com:ShivamPandit1213/paimanaUAT_login.git
+
+REM 4. Check: both lines must start with git@github.com:
+git remote -v
+
+REM 5. Push as usual; no browser sign-in needed any more
+git push
+```
+
+**If SSH port 22 is blocked** (`Connection timed out` / `Connection reset` on port 22), send SSH over port 443: create `%USERPROFILE%\.ssh\config` (no extension) with these four lines:
+
+```text
+Host github.com
+  Hostname ssh.github.com
+  Port 443
+  User git
+```
+
+Or put the port directly in the URL: `git remote set-url origin ssh://git@ssh.github.com:443/ShivamPandit1213/paimanaUAT_login.git`.
+
+**Back from SSH to HTTPS:** `git remote set-url origin https://github.com/ShivamPandit1213/paimanaUAT_login.git`.
+
+### 7.3 Push a project
+
+#### Before you push: stage, commit, check
+
+| When | Command |
+|---|---|
+| Check current folder contents | `dir` |
+| Enter a folder | `cd /d <path>` |
+| See what changed (staged / unstaged / untracked) | `git status` |
+| See the exact line changes before staging | `git diff` |
+| Stage all changes | `git add .` |
+| Stage one specific file | `git add "filename.ext"` — e.g. `git add "playwright.config.ts"` |
+| Stage multiple specific files | `git add "file1.ts" "file2.ts"` |
+| Unstage a file (keep the change) | `git restore --staged "file.ts"` |
+| Commit staged changes | `git commit -m "message"` |
+| View commit history | `git log --oneline` |
+| List every tracked file (what will be pushed) | `git ls-files` |
+| Rename a file (Windows) | `ren OldName NewName` |
+| View a file's content in CMD | `type filename` |
+
+#### Staging a single file — why quote the filename
+
+Quotes matter whenever a filename has spaces or special characters — common in this project set (e.g. `"Coolections and Arrays"`). Without quotes, CMD treats each space-separated word as a *separate* argument and Git tries to stage files that don't exist.
+
+```bat
+REM Stage only this file for the next commit (quotes protect spaces in names)
+git add "Jenkinsfile"
+REM Stage only the Playwright config
+git add "playwright.config.ts"
+REM Stage one file deep in the source tree (forward slashes work on Windows too)
+git add "src/main/java/com/paimana/pages/HomePage.java"
+```
+
+Quotes are optional for simple filenames with no spaces, but using them every time removes the guesswork.
+
+#### Push commands and options
+
+| When | Command | What the option does |
+|---|---|---|
+| First push of a branch | `git push -u origin main` | `-u` (= `--set-upstream`) links local `main` to GitHub's `main`, so plain `git push` / `git pull` work afterwards |
+| Every push after that | `git push` | Pushes the current branch to its linked GitHub branch |
+| Push a specific branch | `git push origin <branch-name>` | Pushes that branch, whichever branch you are on |
+| Push a new branch | `git push -u origin <branch-name>` | Creates it on GitHub and links it |
+| Push every local branch | `git push --all origin` | All branches at once |
+| Push tags (versions) | `git push --tags` | Uploads tags such as `v1.0` |
+| See what would be pushed, without pushing | `git push --dry-run` | Nothing is uploaded |
+| Show more detail while pushing | `git push -v` | Verbose output (useful when debugging) |
+| Delete a branch on GitHub | `git push origin --delete <branch-name>` | Removes the remote branch only |
+| Overwrite GitHub, but only if nobody else pushed since your last fetch | `git push --force-with-lease` | Safer force: refuses if GitHub has commits you haven't seen |
+| ⛔ Overwrite GitHub's branch with yours | `git push --force origin <branch-name>` | Replaces GitHub's history; other people's commits on that branch are lost |
+
+#### Push safety
+
+| Command | Safe? | Use when |
+|---|---|---|
+| `git push` / `git push -u origin <branch>` | ✅ | Always the normal way |
+| `git push --dry-run` | ✅ | Checking before a risky push |
+| `git push --force-with-lease` | ⚠️ | Only after rewriting **your own** commits (e.g. `git commit --amend`) on a branch nobody else uses |
+| `git push --force` | ⛔ | Almost never. Never on `main` / `master`, never to get past "fetch first" ([Section 13](#13-push-rejected--fetch-first)) |
+
+#### Everyday push
+
+```bat
+REM 1. Go to the project folder
+cd /d D:\Projects\paimanaUAT_login
+REM 2. Check what changed; make sure .env and node_modules are NOT listed
+git status
+REM 3. Stage everything that changed
+git add .
+REM 4. Save it as one commit with a message saying what changed
+git commit -m "what changed"
+REM 5. Upload to the linked GitHub branch
+git push
+REM 6. Check: "Your branch is up to date with 'origin/main'"
+git status
+```
+
+#### First push of a new project
+
+```bat
+REM Link to the empty GitHub repository
+git remote add origin git@github.com:ShivamPandit1213/paimanaUAT_login.git
+REM Name the branch main
+git branch -M main
+REM Upload and link the branch (-u); only needed this first time
+git push -u origin main
+```
+
+#### Sync with GitHub (before pushing)
+
+| When | Command |
+|---|---|
+| Download GitHub's commits without changing your files | `git fetch origin` |
+| See commits GitHub has that you don't | `git log --oneline main..origin/main` |
+| See commits you have that GitHub doesn't | `git log --oneline origin/main..main` |
+| Merge GitHub's commits into your local branch | `git pull --no-rebase origin main` |
+| Park uncommitted edits / bring them back | `git stash` / `git stash pop` |
+
+### 7.4 Issues and how to fix them
+
+Read the message, find it below, run the fix. Deeper walkthroughs are linked in the last column.
+
+| Issue (what you see) | Cause | How to fix | More |
+|---|---|---|---|
+| `error: src refspec main does not match any` | No local branch called `main` (usually it's `master`), or nothing committed yet | `git branch` → `git branch -m master main` → `git push -u origin main`; if no commit yet: `git add .` → `git commit -m "Initial commit"` first | [7.2](#renaming-master-to-main-and-pushing-it-as-a-new-branch) |
+| `! [rejected] main -> main (fetch first)` | GitHub has a commit you don't | `git fetch origin` → `git pull --no-rebase origin main` → `git push` | [13](#13-push-rejected--fetch-first) |
+| `! [rejected] ... (non-fast-forward)` | Your branch is behind GitHub's | Same as above: pull, then push | [13](#13-push-rejected--fetch-first) |
+| `fatal: The current branch main has no upstream branch` | Branch never pushed with `-u` | `git push -u origin main` | 7.3 |
+| `error: remote origin already exists` | `git remote add` run twice | `git remote set-url origin <url>` | [7.2](#remote-commands) |
+| `fatal: 'origin' does not appear to be a git repository` | No remote linked yet | `git remote add origin <url>` | [7.2](#remote-commands) |
+| `remote: Repository not found` | Wrong URL, wrong account, or repo not created | Check `git remote -v`; create the repo on GitHub; fix with `git remote set-url origin <url>` | [2](#2-creating-a-new-github-repository) |
+| `Permission denied (publickey)` | SSH key missing or not added to GitHub | `ssh-keygen ...` → add `.pub` on GitHub → `ssh -T git@github.com` | [7.2](#switching-a-remote-from-https-to-ssh) |
+| `Failed to connect to github.com port 443` / `Connection was reset` (HTTPS) | Network blocks HTTPS to GitHub | Switch to SSH: `git remote set-url origin git@github.com:<owner>/<repo>.git` | [7.2](#switching-a-remote-from-https-to-ssh) |
+| `ssh: connect to host github.com port 22: Connection timed out` | Network blocks SSH port 22 | `%USERPROFILE%\.ssh\config` with port 443, or `ssh://git@ssh.github.com:443/<owner>/<repo>.git` | [7.2](#switching-a-remote-from-https-to-ssh) |
+| `Host key verification failed` | GitHub's key not yet in `known_hosts` | Run `ssh -T git@github.com` once and type `yes` | — |
+| `Author identity unknown` / `Please tell me who you are` | Git name/e-mail not set | `git config user.name "Your Name"` and `git config user.email "you@example.com"` (add `--global` for all repos) | — |
+| `nothing to commit, working tree clean` | No changes since the last commit | Nothing to do; just `git push` if commits are waiting | — |
+| `pathspec 'Collections' did not match any files` | File name with spaces not quoted | `git add "Collections and Arrays"` | [7.3](#staging-a-single-file--why-quote-the-filename) |
+| `error: pathspec 'main' did not match any file(s) known to git` (on switch) | Branch doesn't exist locally or on GitHub | `git branch -a` to see names; `git fetch origin` first; or create it: `git switch -c main` | [7.2](#switching-between-branches) |
+| `error: Your local changes ... would be overwritten by checkout` | Uncommitted edits when switching branch | `git add .` → `git commit -m "..."`, or `git stash` → switch → `git stash pop` | [7.2](#switching-between-branches) |
+| `error: Cannot delete branch 'main' checked out` | Deleting the branch you are on | `git switch <other-branch>` first, then `git branch -d main` | — |
+| `You are in 'detached HEAD' state` | Checked out a commit, not a branch | `git switch main` (or keep the work: `git switch -c new-branch`) | — |
+| `git status` shows paths starting with `../` | Project has no `.git`; a parent folder's repo is used | `git rev-parse --show-toplevel`, then fix the parent and `git init` in the project | [8](#8-troubleshooting-fixing-a-hijacked-parent-remote), [12](#12-isolating-one-project-from-a-shared-parent-folder) |
+| GitHub shows files from other projects | Same as above | Same as above | [8](#8-troubleshooting-fixing-a-hijacked-parent-remote) |
+| `Jenkinsfile.txt` / `.env.txt` in the folder | Notepad added `.txt` | `ren Jenkinsfile.txt Jenkinsfile` / `ren .env.txt .env` | [7.1](#notepad-adds-txt-by-mistake) |
+| `.env` or `node_modules` shows in `git status` | Not in `.gitignore` | `echo .env>> .gitignore`; if already committed: `git rm -r --cached .env` → commit → push, and change the passwords | [9](#9-undoing--reverting-pushes) |
+| `warning: LF will be replaced by CRLF` | Line-ending conversion on Windows | Harmless. To make it consistent: `.gitattributes` with `* text=auto` | [14](#scenario-5--the-whole-file-conflicts-after-a-one-line-change-line-endings) |
+| `CONFLICT (content)` / `(add/add)` / `(modify/delete)` | Same file changed on both sides | See the conflict commands below | [13](#conflict-same-file-on-both-sides-with-different-content), [14](#14-merge-conflicts--other-scenarios-and-how-to-fix-each) |
+
+#### Conflict commands
+
+| When | Command |
+|---|---|
+| Conflict — keep your local file, drop GitHub's | `git checkout --ours <file>` |
+| Conflict — keep GitHub's file, drop your local one | `git checkout --theirs <file>` |
+| Conflict — delete the file instead of keeping it | `git rm <file>` |
+| Mark a conflicted file as resolved | `git add <file>` |
+| List files still conflicted | `git diff --name-only --diff-filter=U` |
+| Find leftover conflict markers in tracked files | `git grep -n "<<<<<<<"` |
+| Pull an old version of a file out of history | `git show <commit-hash>:<file> > <new-file-name>` |
+| Give up on a merge/pull, restore the pre-pull state | `git merge --abort` |
+| Give up on a rebase | `git rebase --abort` |
+| Continue a rebase after fixing a conflict | `git rebase --continue` |
+
+During a **merge/pull**, *ours* = your local branch and *theirs* = GitHub's. During a **rebase** they are swapped. Details: [Section 14, Scenario 8](#scenario-8--conflict-during-a-rebase-pull).
 
 [⬆ Back to top](#table-of-contents)
 
@@ -337,8 +737,10 @@ git branch -r
 
 **Check first — is this your problem?**
 
-```bash
+```bat
+REM Go into the project folder; git works on the repo it finds from here
 cd <project-folder>
+REM Print the repo's root folder: must be THIS project, not a parent
 git rev-parse --show-toplevel
 ```
 
@@ -346,9 +748,12 @@ If this prints the *parent* folder's path instead of your project's own path, yo
 
 **Fix — clean the parent, then give the project its own repo:**
 
-```bash
+```bat
+REM Go into the PARENT folder that owns the unwanted .git
 cd <parent-folder>
+REM Show which GitHub URL origin points to (fetch and push); empty = not linked
 git remote -v
+REM Unlink the GitHub URL (local commits are untouched)
 git remote remove origin
 ```
 
@@ -364,9 +769,12 @@ git remote remove origin
 
 Use this when a commit accidentally included the wrong folder (e.g. a sibling project nested inside) — the most common cause of the "wrong content" problem in this doc.
 
-```bash
+```bat
+REM Stop tracking this folder/file in Git (the files stay on disk)
 git rm -r --cached <folder-or-file>
+REM Save the staged changes as one commit with this message
 git commit -m "Remove folder from tracking"
+REM Upload your new commits to the linked GitHub branch
 git push
 ```
 
@@ -374,8 +782,10 @@ git push
 
 Keeps history intact. Safe even if others have already pulled the bad commit.
 
-```bash
+```bat
+REM Create a NEW commit that undoes the last one (history kept, safe)
 git revert HEAD
+REM Upload your new commits to the linked GitHub branch
 git push
 ```
 
@@ -383,9 +793,12 @@ git push
 
 Only do this if certain no one else has pulled the bad commits. This overwrites GitHub's history.
 
-```bash
+```bat
+REM Show commit history, one line per commit, newest first
 git log --oneline
+REM DANGER: move back to that commit and throw away everything after it
 git reset --hard <commit-hash-to-go-back-to>
+REM DANGER: overwrite GitHub's history with yours (only if nobody else pulled it)
 git push --force
 ```
 
@@ -393,13 +806,15 @@ git push --force
 
 Uncommits but keeps changes staged, ready to recommit correctly.
 
-```bash
+```bat
+REM Undo the last local commit; its changes stay staged
 git reset --soft HEAD~1
 ```
 
 ### Discard all local uncommitted changes
 
-```bash
+```bat
+REM DANGER: discard ALL uncommitted changes in this folder
 git checkout -- .
 ```
 
@@ -462,19 +877,22 @@ Before touching your target project, stop the parent repo from tracking every ot
 
 None of the three alone is sufficient here — **use all three, in this order**:
 
-```bash
+```bat
+REM Go into the project folder; git works on the repo it finds from here
 cd C:\Users\shiva\OneDrive\JavaSelenium
 
-# 1. Unstage first (undo the pending commit)
+REM 1. Unstage first (undo the pending commit)
 git restore --staged paimana-automation_1.1
+REM Unstage this folder (take it out of the next commit)
 git restore --staged paimana_1point1
 
-# 2. Remove from tracking (stop watching them, keep files on disk)
+REM 2. Remove from tracking (stop watching them, keep files on disk)
 git rm -r --cached paimana-automation_1.1
+REM Stop tracking this folder/file in Git (the files stay on disk)
 git rm -r --cached paimana_1point1
 
-# 3. Ignore permanently (stop them resurfacing, ever)
-# — add all 55 folder names to .gitignore, as listed below
+REM 3. Ignore permanently (stop them resurfacing, ever)
+REM — add all 55 folder names to .gitignore, as listed below
 ```
 
 For every other folder currently listed as "Untracked files" in `git status`, skip Unstage/Remove (they were never tracked) and go straight to Ignore — add each one to `.gitignore` below.
@@ -499,20 +917,24 @@ Do **not** add `PAIMANA_PlaywrightMavenJavaSelenium/` to this list — that's th
 
 Confirm the parent has no dangling remote pointing at the wrong GitHub repo:
 
-```bash
+```bat
+REM Show which GitHub URL origin points to (fetch and push); empty = not linked
 git remote -v
 ```
 
 Should print nothing. If it shows a URL, remove it:
 
-```bash
+```bat
+REM Unlink the GitHub URL (local commits are untouched)
 git remote remove origin
 ```
 
 Commit the cleanup:
 
-```bash
+```bat
+REM Stage the updated .gitignore
 git add .gitignore
+REM Save the staged changes as one commit with this message
 git commit -m "Ignore unrelated project folders, keep only PAIMANA_PlaywrightMavenJavaSelenium"
 ```
 
@@ -520,7 +942,8 @@ The parent repo itself is not being deleted here — just cleared of everything 
 
 **Confirm the cleanup worked:**
 
-```bash
+```bat
+REM Show staged, unstaged and untracked files (paths must not start with ../)
 git status
 ```
 
@@ -528,16 +951,21 @@ Should now show only `.gitignore` and your target folder — nothing else.
 
 ### Step 2 — Give the target project its own independent repo
 
-```bash
+```bat
+REM Go into the project folder; git works on the repo it finds from here
 cd C:\Users\shiva\OneDrive\JavaSelenium\PAIMANA_PlaywrightMavenJavaSelenium
+REM Check this folder has its own hidden .git folder ("File Not Found" = no repo here yet)
 dir /a:h .git
 ```
 
 If this says **File Not Found**, the folder has no repo of its own yet — proceed.
 
-```bash
+```bat
+REM Create a new, empty Git repository (.git) in THIS folder
 git init
+REM Check this folder has its own hidden .git folder ("File Not Found" = no repo here yet)
 dir /a:h .git
+REM Print the repo's root folder: must be THIS project, not a parent
 git rev-parse --show-toplevel
 ```
 
@@ -545,14 +973,17 @@ git rev-parse --show-toplevel
 
 ### Step 3 — Stage, verify, and commit only this project
 
-```bash
+```bat
+REM Stage every new and changed file in this folder
 git add .
+REM Show staged, unstaged and untracked files (paths must not start with ../)
 git status
 ```
 
 Every path listed must start with `src/`, `suites/`, `pom.xml`, etc. — **no `../`** prefix anywhere. If `../` appears, `git init` did not run in the right folder — go back to Step 2.
 
-```bash
+```bat
+REM Save the staged changes as one commit with this message
 git commit -m "Initial commit: PAIMANA Playwright Java Maven project"
 ```
 
@@ -565,17 +996,23 @@ The existing `PAIMANA_PlaywrightMavenJavaSelenium` repo on GitHub has the wrong 
 
 ### Step 5 — Link and push
 
-```bash
+```bat
+REM Link this repo to the GitHub repository, under the name "origin"
 git remote add origin https://github.com/ShivamPandit1213/PAIMANA_PlaywrightMavenJavaSelenium.git
+REM Show which GitHub URL origin points to (fetch and push); empty = not linked
 git remote -v
+REM Rename the current branch to master (-M = even if that name already exists)
 git branch -M master
+REM Upload master to GitHub and link it (-u), so a plain "git push" works next time
 git push -u origin master
 ```
 
 ### Step 6 — Verify
 
-```bash
+```bat
+REM Show commit history, one line per commit, newest first
 git log --oneline
+REM Show staged, unstaged and untracked files (paths must not start with ../)
 git status
 ```
 
@@ -602,9 +1039,12 @@ Unstage / Remove / Ignore are **repair tools** — used once, to fix a mistake t
 
 **The rule that prevents needing this section again:** the moment a new project folder is created, before writing any code:
 
-```bash
+```bat
+REM Go into the project folder; git works on the repo it finds from here
 cd <new-project-folder>
+REM Create a new, empty Git repository (.git) in THIS folder
 git init
+REM Print the repo's root folder: must be THIS project, not a parent
 git rev-parse --show-toplevel
 ```
 
@@ -631,8 +1071,10 @@ hint: have locally.
 
 **Check first — is this your problem?**
 
-```bash
+```bat
+REM Ask GitHub right now which branches exist and which commit each is on
 git ls-remote --heads origin
+REM Show the commit your local snapshot THINKS GitHub's main is on
 git log --oneline -1 origin/main
 ```
 
@@ -642,34 +1084,34 @@ Real example from `paimana_1point1`: `ls-remote` showed `main` at `4523a37`, loc
 
 ### Fix — download the missing commit, merge it into yours, then push
 
-The `#` lines are explanations for reading, not typing — CMD doesn't understand `#`, so only enter the command lines.
+Lines starting with `REM` are comments: Command Prompt ignores them, so the whole block can be pasted as-is.
 
-```bash
-# 1. Download GitHub's latest commits WITHOUT touching any of your files.
-#    Refreshes your local snapshot of origin/main to match GitHub.
+```bat
+REM 1. Download GitHub's latest commits WITHOUT touching any of your files.
+REM    Refreshes your local snapshot of origin/main to match GitHub.
 git fetch origin
 
-# 2. Show what GitHub has that you don't.
-#    "main..origin/main" means "in origin/main but NOT in main".
-#    Expect one or more lines. If it prints nothing, skip to step 6.
+REM 2. Show what GitHub has that you don't.
+REM    "main..origin/main" means "in origin/main but NOT in main".
+REM    Expect one or more lines. If it prints nothing, skip to step 6.
 git log --oneline main..origin/main
 
-# 3. Optional — list the files that commit changed.
-#    Any file here that you ALSO changed locally = a conflict is coming in step 4.
+REM 3. Optional — list the files that commit changed.
+REM    Any file here that you ALSO changed locally = a conflict is coming in step 4.
 git show --stat origin/main
 
-# 4. Merge GitHub's commit into your local main.
-#    --no-rebase = keep both commits exactly as they are and add one "merge commit"
-#    that joins them (safest option, nothing rewritten).
-#    An editor may open with a pre-written message — just save and close it.
-#    If it stops with CONFLICT instead, jump to the conflict section below.
+REM 4. Merge GitHub's commit into your local main.
+REM    --no-rebase = keep both commits exactly as they are and add one "merge commit"
+REM    that joins them (safest option, nothing rewritten).
+REM    An editor may open with a pre-written message — just save and close it.
+REM    If it stops with CONFLICT instead, jump to the conflict section below.
 git pull --no-rebase origin main
 
-# 5. Confirm it worked: top line is a "Merge branch 'main'..." commit, with
-#    your commit and GitHub's commit both underneath it.
+REM 5. Confirm it worked: top line is a "Merge branch 'main'..." commit, with
+REM    your commit and GitHub's commit both underneath it.
 git log --oneline
 
-# 6. Push — succeeds now because your main contains everything GitHub's main has.
+REM 6. Push — succeeds now because your main contains everything GitHub's main has.
 git push
 ```
 
@@ -694,44 +1136,54 @@ Pick **one** of the three:
 | **Remove the local file, use GitHub's** | `git checkout --theirs <file>` |
 | Keep both / mix them by hand | Open the file in VS Code or Notepad and edit it — see C below |
 
-```bash
-# A. Keep YOUR local version, discard GitHub's
+```bat
+REM A. Keep YOUR local version, discard GitHub's
 git checkout --ours README.md
 
-# B. Keep GITHUB's version, discard your local one
+REM B. Keep GITHUB's version, discard your local one
 git checkout --theirs README.md
 
-# C. Keep both: the file currently holds both versions between marker lines:
-#    <<<<<<< HEAD        ← your version starts here
-#    =======             ← divider
-#    >>>>>>> 4523a37     ← GitHub's version ends here (hash = GitHub's commit)
-#    Delete ONLY the three marker lines, reorder the content if you like, save.
-#    VS Code shows "Accept Current / Incoming / Both Changes" buttons instead —
-#    Current = your local version, Incoming = GitHub's.
+REM C. Keep both: the file currently holds both versions between marker lines:
+REM    <<<<<<< HEAD        ← your version starts here
+REM    =======             ← divider
+REM    >>>>>>> 4523a37     ← GitHub's version ends here (hash = GitHub's commit)
+REM    Delete ONLY the three marker lines, reorder the content if you like, save.
+REM    VS Code shows "Accept Current / Incoming / Both Changes" buttons instead —
+REM    Current = your local version, Incoming = GitHub's.
 ```
 
 Run A **or** B, never both — each one overwrites the file with a single version, and whichever you ran **last** wins. `Updated 1 path from the index` is the confirmation. Check what you're holding before moving on:
 
-```bash
+```bat
+REM Print the file's content in the window to check it
 type README.md
 ```
 
 Then finish the merge — same in all three cases:
 
-```bash
-git add README.md                                   # marks the conflict resolved — after this, --ours/--theirs no longer work for this file
-git status                                          # should say "All conflicts fixed but you are still merging"
-git commit -m "Merge GitHub main into local main"   # creates the merge commit
-git log --oneline                                   # merge commit on top, your commit and GitHub's both below it
+```bat
+REM marks the conflict resolved — after this, --ours/--theirs no longer work for this file
+git add README.md
+REM should say "All conflicts fixed but you are still merging"
+git status
+REM creates the merge commit
+git commit -m "Merge GitHub main into local main"
+REM merge commit on top, your commit and GitHub's both below it
+git log --oneline
+REM Upload your new commits to the linked GitHub branch
 git push
 ```
 
 **Getting the dropped version back later:** whichever version you discarded is still in history under its commit. Pull it out into a separate file:
 
-```bash
+```bat
+REM Save that commit's version of the file into a new file
 git show <commit-hash>:<file> > <new-file-name>
+REM Stage the recovered file
 git add <new-file-name>
+REM Save the staged changes as one commit with this message
 git commit -m "Keep other version of <file> as <new-file-name>"
+REM Upload your new commits to the linked GitHub branch
 git push
 ```
 
@@ -774,7 +1226,7 @@ Other kinds of conflict — a file deleted on one side, binary files, line endin
 | 4 | Push | `git push` |
 | Escape hatch | Give up and put everything back exactly as it was | `git merge --abort` or `git rebase --abort` |
 
-As in Section 13, the `#` lines in code blocks are notes for reading, not typing.
+As in Section 13, lines starting with `REM` are comments that Command Prompt ignores.
 
 ### Which state am I in?
 
@@ -812,15 +1264,20 @@ CONFLICT (content): Merge conflict in src/main/resources/config.properties
 
 **Cause:** the file already existed, and the same lines were changed locally and on GitHub in different ways.
 
-```bash
-# Option A — hand-merge: open the file, delete the <<<<<<< / ======= / >>>>>>> marker lines,
-#            keep the lines you want from each side, save.
-# Option B — take one side whole (run ONE of these, not both — the last one wins):
-git checkout --ours <file>       # keep local, drop GitHub's
-git checkout --theirs <file>     # keep GitHub's, drop local
+```bat
+REM Option A — hand-merge: open the file, delete the <<<<<<< / ======= / >>>>>>> marker lines,
+REM            keep the lines you want from each side, save.
+REM Option B — take one side whole (run ONE of these, not both — the last one wins):
+REM keep local, drop GitHub's
+git checkout --ours <file>
+REM keep GitHub's, drop local
+git checkout --theirs <file>
 
+REM Mark this file as ready / resolved
 git add <file>
+REM Save the staged changes as one commit with this message
 git commit -m "Merge GitHub main into local main"
+REM Upload your new commits to the linked GitHub branch
 git push
 ```
 
@@ -845,14 +1302,16 @@ Version 4523a37 of suites/env-check.xml left in tree.
 
 **Cause:** one side deleted the file, the other changed it. `deleted in HEAD` = you deleted it locally and GitHub edited it; `deleted in 4523a37` = the reverse. Git leaves the edited version in your folder and asks which you meant. There are no markers to edit — the choice is keep or delete.
 
-```bash
-# Keep the file (the edited version is already sitting in your folder):
+```bat
+REM Keep the file (the edited version is already sitting in your folder):
 git add <file>
 
-# — or — delete it for good:
+REM — or — delete it for good:
 git rm <file>
 
+REM Save the staged changes as one commit with this message
 git commit -m "Merge GitHub main into local main"
+REM Upload your new commits to the linked GitHub branch
 git push
 ```
 
@@ -867,12 +1326,17 @@ CONFLICT (content): Merge conflict in screenshots/login.png
 
 **Cause:** both sides changed a file that isn't text, so Git can't put markers inside it — there is nothing to hand-merge. Common in test projects: screenshots, `.xlsx` test data, `.jar`, `.pdf`.
 
-```bash
-git checkout --ours <file>       # keep your version
-git checkout --theirs <file>     # keep GitHub's version        (one or the other)
+```bat
+REM keep your version
+git checkout --ours <file>
+REM ...or keep GitHub's version (run only ONE of these two)
+git checkout --theirs <file>
 
+REM Mark this file as ready / resolved
 git add <file>
+REM Save the staged changes as one commit with this message
 git commit -m "Merge GitHub main into local main"
+REM Upload your new commits to the linked GitHub branch
 git push
 ```
 
@@ -884,19 +1348,21 @@ If you need both, keep one under the original name and pull the other out of his
 
 **Cause:** one side saved the file with Windows line endings (CRLF), the other with Unix (LF), so Git sees every line as changed. The content is the same — only the invisible end-of-line characters differ.
 
-```bash
-# 1. Back out of the half-done merge — nothing is lost
+```bat
+REM 1. Back out of the half-done merge — nothing is lost
 git merge --abort
 
-# 2. Redo the pull, telling Git to ignore end-of-line differences while merging
+REM 2. Redo the pull, telling Git to ignore end-of-line differences while merging
 git pull --no-rebase -X ignore-space-at-eol origin main
 
-# 3a. If it completes cleanly (an editor may open — save and close), you're done:
+REM 3a. If it completes cleanly (an editor may open — save and close), you're done:
 git push
 
-# 3b. If a CONFLICT remains, it's now only the lines you really changed — fix as in Scenario 1:
+REM 3b. If a CONFLICT remains, it's now only the lines you really changed — fix as in Scenario 1:
 git add <file>
+REM Save the staged changes as one commit with this message
 git commit -m "Merge GitHub main into local main"
+REM Upload your new commits to the linked GitHub branch
 git push
 ```
 
@@ -913,16 +1379,19 @@ Automatic merge failed; fix conflicts and then commit the result.
 
 **Cause:** nothing special — one pull, several files touched on both sides. Each file is resolved on its own (whichever scenario above applies to it); the merge is finished **once**, after all of them.
 
-```bash
-# List every file still waiting — repeat until it prints nothing
+```bat
+REM List every file still waiting — repeat until it prints nothing
 git diff --name-only --diff-filter=U
 
-# For each file: fix it (hand-edit / --ours / --theirs / git rm), then mark it done
+REM For each file: fix it (hand-edit / --ours / --theirs / git rm), then mark it done
 git add <file>
 
-# When the list is empty:
-git status                                          # should say "All conflicts fixed but you are still merging"
+REM When the list is empty:
+REM should say "All conflicts fixed but you are still merging"
+git status
+REM Save the staged changes as one commit with this message
 git commit -m "Merge GitHub main into local main"
+REM Upload your new commits to the linked GitHub branch
 git push
 ```
 
@@ -939,16 +1408,21 @@ Aborting
 
 **Cause:** not a conflict yet. Git stopped *before* merging because you have uncommitted edits in a file the incoming commit also changes, and merging would destroy them. Nothing has been touched.
 
-```bash
-# Option A (usual) — commit your work first, then pull
+```bat
+REM Option A (usual) — commit your work first, then pull
 git add .
+REM Save the staged changes as one commit with this message
 git commit -m "what changed"
+REM Download GitHub's main and merge it into yours (adds a merge commit, rewrites nothing)
 git pull --no-rebase origin main
 
-# Option B — not ready to commit? Park the edits, pull, bring them back
-git stash                                   # sets your uncommitted edits aside; folder returns to the last commit
+REM Option B — not ready to commit? Park the edits, pull, bring them back
+REM sets your uncommitted edits aside; folder returns to the last commit
+git stash
+REM Download GitHub's main and merge it into yours (adds a merge commit, rewrites nothing)
 git pull --no-rebase origin main
-git stash pop                               # re-applies your edits on top of the new code
+REM re-applies your edits on top of the new code
+git stash pop
 ```
 
 If `git stash pop` itself reports `CONFLICT`, fix the file as in Scenario 1, `git add <file>`, then finish with `git stash drop` (not `git commit` — nothing is being merged), and carry on with the usual add / commit / push.
@@ -969,11 +1443,13 @@ hint: "git add/rm <conflicted_files>", then run "git rebase --continue".
 1. **`--ours` and `--theirs` are swapped.** During a rebase Git stands on GitHub's commit and applies yours on top, so `--ours` = **GitHub's** version and `--theirs` = **your** version — the reverse of Section 13. Hand-merging avoids the trap: the `<<<<<<< HEAD` side is GitHub's, the `>>>>>>>` side is yours.
 2. **Finish with `git rebase --continue`, not `git commit`.**
 
-```bash
-# fix the file: hand-edit, or  --ours = GitHub's / --theirs = yours
+```bat
+REM fix the file: hand-edit, or  --ours = GitHub's / --theirs = yours
 git add <file>
-git rebase --continue          # an editor may open to confirm the commit message — save and close
-                               # if it stops again on the next commit, repeat
+REM an editor may open to confirm the commit message — save and close
+git rebase --continue
+REM If it stops again on the next commit: fix that file, git add it, git rebase --continue again
+REM When the rebase has finished, upload the result
 git push
 ```
 
@@ -991,13 +1467,18 @@ Automatic merge failed; fix conflicts and then commit the result.
 
 **Cause:** same mechanics — a pull *is* a fetch followed by a merge. Here **ours** = the branch you are standing on (`main`), **theirs** = the branch being merged in (`QA_Testing`).
 
-```bash
-# fix each file: hand-edit, or
-git checkout --ours <file>       # keep main's version
-git checkout --theirs <file>     # keep QA_Testing's version
+```bat
+REM fix each file: hand-edit, or
+REM keep main's version
+git checkout --ours <file>
+REM keep QA_Testing's version
+git checkout --theirs <file>
 
+REM Mark this file as ready / resolved
 git add <file>
+REM Save the staged changes as one commit with this message
 git commit -m "Merge QA_Testing into main"
+REM Upload your new commits to the linked GitHub branch
 git push
 ```
 
@@ -1013,14 +1494,19 @@ Back out with `git merge --abort`.
 
 **Option B — locally (any conflict, including binary):** bring `main` into the branch, fix it there, push the branch — the PR updates itself.
 
-```bash
+```bat
+REM Download GitHub's new commits without changing your files
 git fetch origin
+REM Switch to the QA_Testing branch
 git checkout QA_Testing
-git pull --no-rebase origin main        # merges main INTO the branch — conflicts show up here
-# fix each file (ours = QA_Testing, theirs = main), then:
+REM merges main INTO the branch — conflicts show up here
+git pull --no-rebase origin main
+REM fix each file (ours = QA_Testing, theirs = main), then:
 git add <file>
+REM Save the staged changes as one commit with this message
 git commit -m "Merge main into QA_Testing"
-git push                                # PR now shows "This branch has no conflicts with the base branch"
+REM PR now shows "This branch has no conflicts with the base branch"
+git push
 ```
 
 ### Scenario 11 — Conflict markers got committed by mistake
@@ -1029,13 +1515,15 @@ git push                                # PR now shows "This branch has no confl
 
 **Cause:** `git add .` was run while a file still contained markers, so the half-resolved file was committed and pushed as-is.
 
-```bash
-# Find every tracked file that still contains markers
+```bat
+REM Find every tracked file that still contains markers
 git grep -n "<<<<<<<"
 
-# Open each one, delete the marker lines, keep the correct content, save. Then:
+REM Open each one, delete the marker lines, keep the correct content, save. Then:
 git add <file>
+REM Save the staged changes as one commit with this message
 git commit -m "Remove leftover conflict markers"
+REM Upload your new commits to the linked GitHub branch
 git push
 ```
 
@@ -1043,10 +1531,13 @@ git push
 
 Any time a conflict is more than you want to deal with right now:
 
-```bash
-git status              # tells you whether you're mid-merge or mid-rebase
-git merge --abort       # if it said "you are still merging" or listed Unmerged paths after a pull / merge
-git rebase --abort      # if it said "You are currently rebasing"
+```bat
+REM tells you whether you're mid-merge or mid-rebase
+git status
+REM if it said "you are still merging" or listed Unmerged paths after a pull / merge
+git merge --abort
+REM if it said "You are currently rebasing"
+git rebase --abort
 ```
 
 Both put every file back exactly as it was before the pull — your commits, your files, nothing lost. GitHub's commits stay downloaded (the fetch already happened), so `git log --oneline main..origin/main` still shows what's waiting. Run the pull again whenever you're ready.
