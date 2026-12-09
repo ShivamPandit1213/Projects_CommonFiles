@@ -14,6 +14,7 @@
 6. [Day-to-Day Workflow](#6-day-to-day-workflow-after-initial-setup)
 7. [Quick Reference — Command Purpose Table](#7-quick-reference--command-purpose-table)
    - [7.1 Create files of different types](#71-create-files-of-different-types)
+      - [Copy a file in the same folder](#copy-a-file-in-the-same-folder)
    - [7.2 Branches and remotes](#72-branches-and-remotes)
       - [Creating a new branch](#creating-a-new-branch--create-switch-then-push)
       - [Switching between branches](#switching-between-branches)
@@ -336,6 +337,43 @@ REM Remove the .txt that Notepad added
 ren Jenkinsfile.txt Jenkinsfile
 ren .env.txt .env
 ```
+
+#### Copy a file in the same folder
+
+Make a duplicate under a new name, for example to start a new test from an existing one.
+
+```bat
+REM Go to the folder that holds the file
+cd /d D:\Projects\paimanaUAT_login\tests
+REM copy <existing file> <new name>: makes a duplicate in the SAME folder.
+REM If the new name already exists, cmd asks "Overwrite? (Yes/No/All)"
+copy paimanaUAT.spec.ts paimanaUAT_copy.spec.ts
+REM Same, but overwrite an existing copy without asking (/Y)
+copy /Y paimanaUAT.spec.ts paimanaUAT_copy.spec.ts
+REM Names with spaces need quotes
+copy "Collections and Arrays.md" "Collections and Arrays - copy.md"
+REM Copy several files at once, keeping their names, into a sub-folder of this folder
+if not exist backup mkdir backup
+copy *.spec.ts backup\
+REM Check both files are there
+dir
+```
+
+PowerShell (`PS D:\...>`):
+
+```powershell
+# Duplicate in the same folder; -Force = overwrite if the new name exists
+Copy-Item .\paimanaUAT.spec.ts .\paimanaUAT_copy.spec.ts -Force
+```
+
+| Task | Command Prompt | PowerShell |
+|---|---|---|
+| Copy, ask before overwriting | `copy a.ts b.ts` | `Copy-Item a.ts b.ts` (overwrites silently) |
+| Copy, overwrite without asking | `copy /Y a.ts b.ts` | `Copy-Item a.ts b.ts -Force` |
+| Copy a whole folder with sub-folders | `xcopy /E /I tests tests_backup` | `Copy-Item tests tests_backup -Recurse` |
+| Rename instead of copy | `ren a.ts b.ts` | `Rename-Item a.ts b.ts` |
+
+A copied test file runs as an extra test: Playwright picks up every `*.spec.ts`. Give the copy a test title of its own, or delete it when no longer needed (`del paimanaUAT_copy.spec.ts`).
 
 #### File names with spaces
 
