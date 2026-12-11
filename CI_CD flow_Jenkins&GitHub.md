@@ -19,6 +19,7 @@
       - [Creating a new branch](#creating-a-new-branch--create-switch-then-push)
       - [Switching between branches](#switching-between-branches)
       - [Renaming master to main](#renaming-master-to-main-and-pushing-it-as-a-new-branch)
+      - [Renaming a branch that is already on GitHub](#renaming-a-branch-that-is-already-on-github)
       - [Checking how many branches the GitHub repo has](#checking-how-many-branches-the-github-repo-has)
       - [Managing remotes](#managing-remotes--the-three-commands-together)
       - [Pointing a project at a different GitHub repository](#pointing-a-project-at-a-different-github-repository)
@@ -26,7 +27,6 @@
    - [7.3 Push a project](#73-push-a-project)
       - [Staging a single file](#staging-a-single-file--why-quote-the-filename)
       - [Push commands and options](#push-commands-and-options)
-   - [7.4 Issues and how to fix them](#74-issues-and-how-to-fix-them)
 8. [Troubleshooting: Fixing a Hijacked Parent Remote](#8-troubleshooting-fixing-a-hijacked-parent-remote)
 9. [Undoing / Reverting Pushes](#9-undoing--reverting-pushes)
    - [Remove specific files/folders](#remove-specific-filesfolders-from-tracking-without-deleting-them-locally)
@@ -50,6 +50,20 @@
    - [10 — Conflict on a GitHub pull request](#scenario-10--conflict-on-a-github-pull-request)
    - [11 — Conflict markers got committed by mistake](#scenario-11--conflict-markers-got-committed-by-mistake)
    - [Backing out — abort](#backing-out--abort-and-return-to-before-the-pull)
+15. [Issues and how to fix them](#15-issues-and-how-to-fix-them)
+   - [15.1 Summary of issues](#151-summary-of-issues)
+   - [15.2 Conflict commands](#152-conflict-commands)
+   - [15.3 Before you start: go to the project (mandatory)](#153-before-you-start-go-to-the-project-mandatory)
+   - [15.4 Detailed fixes (paimanaUAT_launchBrowsers)](#154-detailed-fixes-paimanauat_launchbrowsers)
+      - [Issues 1–3: page load and slow browsers](#issues-13-page-load-and-slow-browsers)
+      - [Issue 4: fatal: no branch named 'main'](#issue-4-fatal-no-branch-named-main)
+      - [Issue 5: upstream name doesn't match after a rename](#issue-5-upstream-name-doesnt-match-after-a-rename)
+      - [Issues 6–7: SSH port 22 blocked → use port 443](#issues-67-ssh-port-22-blocked--use-port-443)
+      - [Issue 8: LF will be replaced by CRLF](#issue-8-lf-will-be-replaced-by-crlf)
+      - [Issue 9: Bash commands don't work in PowerShell or Command Prompt](#issue-9-bash-commands-dont-work-in-powershell-or-command-prompt)
+      - [Issue 10: commit a new file (already done)](#issue-10-commit-a-new-file-already-done)
+      - [Issue 11: make CI run on launchbrowser (optional)](#issue-11-make-ci-run-on-launchbrowser-optional)
+      - [Issue 12: find leftover names and unused code (optional)](#issue-12-find-leftover-names-and-unused-code-optional)
 
 Every section below ends with a **⬆ Back to top** link.
 
@@ -256,7 +270,6 @@ Four parts, in the order you use them:
 | [7.1 Create files](#71-create-files-of-different-types) | Empty or starter files of any type: `.ts`, `.js`, `.java`, `.xml`, `.json`, `.md`, `.env`, `.gitignore`, `Jenkinsfile`, `.bat`, folders |
 | [7.2 Branches and remotes](#72-branches-and-remotes) | Create, name, rename, switch, verify and count branches; link, check and change the GitHub URL; switch HTTPS → SSH |
 | [7.3 Push a project](#73-push-a-project) | Stage, commit, push (`-u`, `--force`, `--force-with-lease`, `--dry-run`, …), sync with GitHub |
-| [7.4 Issues and how to fix them](#74-issues-and-how-to-fix-them) | Error message → cause → fix, plus the conflict commands |
 
 All commands are for **Command Prompt** (`D:\...>`). Lines starting with `REM` are comments and can be pasted as-is. PowerShell versions are given where the command differs.
 
@@ -503,6 +516,36 @@ Things to know when two projects share one repository:
 
 **Better: keep each project in its own repository** (see *Pointing a project at a different GitHub repository* below).
 
+#### Renaming a branch that is already on GitHub
+
+`git branch -m` renames **only your local branch**. It keeps tracking the old GitHub branch, so a plain `git push` then fails with *"The upstream branch of your current branch does not match the name of your current branch"*. Finish the rename like this:
+
+```bat
+REM 1. See the branch names first (renaming a name that doesn't exist gives "fatal: no branch named ...")
+git branch
+REM 2. Rename the local branch: git branch -m <old name> <new name>
+git branch -m master launchbrowser
+REM 3. Create the new name on GitHub and link to it (-u); from now on plain "git push" works
+git push -u origin launchbrowser
+REM 4. Check: should show [origin/launchbrowser], not [origin/master]
+git branch -vv
+```
+
+Optional: remove the old name from GitHub. First make the new branch the default (**GitHub → Settings → General → Default branch**), and update any CI workflow that lists the old name under `branches:`.
+
+```bat
+REM Delete the old branch on GitHub (your local branch is not affected)
+git push origin --delete master
+REM Refresh your list of GitHub branches so the deleted one disappears
+git fetch --prune
+```
+
+| Want | Command |
+|---|---|
+| New name on GitHub too (recommended) | `git push -u origin <new-name>` |
+| Keep pushing into the old GitHub branch | `git push origin HEAD:<old-name>` (type it every time) |
+| Re-link without pushing (branch already on GitHub) | `git branch -u origin/<new-name>` |
+
 #### Checking how many branches the GitHub repo has
 
 `git branch` on its own lists **local** branches only — it says nothing about what's on GitHub. Use these instead:
@@ -714,54 +757,6 @@ git push -u origin main
 | See commits you have that GitHub doesn't | `git log --oneline origin/main..main` |
 | Merge GitHub's commits into your local branch | `git pull --no-rebase origin main` |
 | Park uncommitted edits / bring them back | `git stash` / `git stash pop` |
-
-### 7.4 Issues and how to fix them
-
-Read the message, find it below, run the fix. Deeper walkthroughs are linked in the last column.
-
-| Issue (what you see) | Cause | How to fix | More |
-|---|---|---|---|
-| `error: src refspec main does not match any` | No local branch called `main` (usually it's `master`), or nothing committed yet | `git branch` → `git branch -m master main` → `git push -u origin main`; if no commit yet: `git add .` → `git commit -m "Initial commit"` first | [7.2](#renaming-master-to-main-and-pushing-it-as-a-new-branch) |
-| `! [rejected] main -> main (fetch first)` | GitHub has a commit you don't | `git fetch origin` → `git pull --no-rebase origin main` → `git push` | [13](#13-push-rejected--fetch-first) |
-| `! [rejected] ... (non-fast-forward)` | Your branch is behind GitHub's | Same as above: pull, then push | [13](#13-push-rejected--fetch-first) |
-| `fatal: The current branch main has no upstream branch` | Branch never pushed with `-u` | `git push -u origin main` | 7.3 |
-| `error: remote origin already exists` | `git remote add` run twice | `git remote set-url origin <url>` | [7.2](#remote-commands) |
-| `fatal: 'origin' does not appear to be a git repository` | No remote linked yet | `git remote add origin <url>` | [7.2](#remote-commands) |
-| `remote: Repository not found` | Wrong URL, wrong account, or repo not created | Check `git remote -v`; create the repo on GitHub; fix with `git remote set-url origin <url>` | [2](#2-creating-a-new-github-repository) |
-| `Permission denied (publickey)` | SSH key missing or not added to GitHub | `ssh-keygen ...` → add `.pub` on GitHub → `ssh -T git@github.com` | [7.2](#switching-a-remote-from-https-to-ssh) |
-| `Failed to connect to github.com port 443` / `Connection was reset` (HTTPS) | Network blocks HTTPS to GitHub | Switch to SSH: `git remote set-url origin git@github.com:<owner>/<repo>.git` | [7.2](#switching-a-remote-from-https-to-ssh) |
-| `ssh: connect to host github.com port 22: Connection timed out` | Network blocks SSH port 22 | `%USERPROFILE%\.ssh\config` with port 443, or `ssh://git@ssh.github.com:443/<owner>/<repo>.git` | [7.2](#switching-a-remote-from-https-to-ssh) |
-| `Host key verification failed` | GitHub's key not yet in `known_hosts` | Run `ssh -T git@github.com` once and type `yes` | — |
-| `Author identity unknown` / `Please tell me who you are` | Git name/e-mail not set | `git config user.name "Your Name"` and `git config user.email "you@example.com"` (add `--global` for all repos) | — |
-| `nothing to commit, working tree clean` | No changes since the last commit | Nothing to do; just `git push` if commits are waiting | — |
-| `pathspec 'Collections' did not match any files` | File name with spaces not quoted | `git add "Collections and Arrays"` | [7.3](#staging-a-single-file--why-quote-the-filename) |
-| `error: pathspec 'main' did not match any file(s) known to git` (on switch) | Branch doesn't exist locally or on GitHub | `git branch -a` to see names; `git fetch origin` first; or create it: `git switch -c main` | [7.2](#switching-between-branches) |
-| `error: Your local changes ... would be overwritten by checkout` | Uncommitted edits when switching branch | `git add .` → `git commit -m "..."`, or `git stash` → switch → `git stash pop` | [7.2](#switching-between-branches) |
-| `error: Cannot delete branch 'main' checked out` | Deleting the branch you are on | `git switch <other-branch>` first, then `git branch -d main` | — |
-| `You are in 'detached HEAD' state` | Checked out a commit, not a branch | `git switch main` (or keep the work: `git switch -c new-branch`) | — |
-| `git status` shows paths starting with `../` | Project has no `.git`; a parent folder's repo is used | `git rev-parse --show-toplevel`, then fix the parent and `git init` in the project | [8](#8-troubleshooting-fixing-a-hijacked-parent-remote), [12](#12-isolating-one-project-from-a-shared-parent-folder) |
-| GitHub shows files from other projects | Same as above | Same as above | [8](#8-troubleshooting-fixing-a-hijacked-parent-remote) |
-| `Jenkinsfile.txt` / `.env.txt` in the folder | Notepad added `.txt` | `ren Jenkinsfile.txt Jenkinsfile` / `ren .env.txt .env` | [7.1](#notepad-adds-txt-by-mistake) |
-| `.env` or `node_modules` shows in `git status` | Not in `.gitignore` | `echo .env>> .gitignore`; if already committed: `git rm -r --cached .env` → commit → push, and change the passwords | [9](#9-undoing--reverting-pushes) |
-| `warning: LF will be replaced by CRLF` | Line-ending conversion on Windows | Harmless. To make it consistent: `.gitattributes` with `* text=auto` | [14](#scenario-5--the-whole-file-conflicts-after-a-one-line-change-line-endings) |
-| `CONFLICT (content)` / `(add/add)` / `(modify/delete)` | Same file changed on both sides | See the conflict commands below | [13](#conflict-same-file-on-both-sides-with-different-content), [14](#14-merge-conflicts--other-scenarios-and-how-to-fix-each) |
-
-#### Conflict commands
-
-| When | Command |
-|---|---|
-| Conflict — keep your local file, drop GitHub's | `git checkout --ours <file>` |
-| Conflict — keep GitHub's file, drop your local one | `git checkout --theirs <file>` |
-| Conflict — delete the file instead of keeping it | `git rm <file>` |
-| Mark a conflicted file as resolved | `git add <file>` |
-| List files still conflicted | `git diff --name-only --diff-filter=U` |
-| Find leftover conflict markers in tracked files | `git grep -n "<<<<<<<"` |
-| Pull an old version of a file out of history | `git show <commit-hash>:<file> > <new-file-name>` |
-| Give up on a merge/pull, restore the pre-pull state | `git merge --abort` |
-| Give up on a rebase | `git rebase --abort` |
-| Continue a rebase after fixing a conflict | `git rebase --continue` |
-
-During a **merge/pull**, *ours* = your local branch and *theirs* = GitHub's. During a **rebase** they are swapped. Details: [Section 14, Scenario 8](#scenario-8--conflict-during-a-rebase-pull).
 
 [⬆ Back to top](#table-of-contents)
 
@@ -1598,5 +1593,390 @@ Both put every file back exactly as it was before the pull — your commits, you
 | 10 | GitHub pull request | **Resolve conflicts** button, or merge `main` into the branch locally and push | PR becomes mergeable |
 | 11 | Markers committed by mistake | `git grep -n "<<<<<<<"` → clean each file → `git add <file>` | `git commit` → `git push` |
 | — | Give up for now | `git merge --abort` or `git rebase --abort` | nothing lost; pull again later |
+
+[⬆ Back to top](#table-of-contents)
+
+---
+
+## 15. Issues and how to fix them
+
+All issues in one place, each listed once. Find the message you see in the **Issue** column, read the cause, run the fix. The **More** column links to the full walkthrough.
+
+Commands are for **Command Prompt** (`REM` comments) and **PowerShell** (`#` comments). Where a command is the same in both, it is shown once with `REM` comments (PowerShell users: type only the command lines).
+
+### 15.1 Summary of issues
+
+**Fix needed?** 🔴 **Mandatory** = the command or test fails until you fix it. 🟢 **Optional** = everything still works; fix it only if you want to. ⚪ = not an error.
+
+| Cause | How to fix | Fix needed? | Issue (what you see) | More |
+|---|---|---|---|---|
+| No local branch called `main` (usually it's `master`), or nothing committed yet | `git branch` → `git branch -m master main` → `git push -u origin main`; if no commit yet: `git add .` → `git commit -m "Initial commit"` first | 🔴 Mandatory | `error: src refspec main does not match any` | [7.2](#renaming-master-to-main-and-pushing-it-as-a-new-branch) |
+| The branch you try to rename doesn't exist | `git branch` to see the real names, then `git branch -m <existing> <new>` | 🔴 Mandatory | `fatal: no branch named 'main'` (on `git branch -m`) | [7.2](#renaming-a-branch-that-is-already-on-github), [Issue 4](#issue-4-fatal-no-branch-named-main) |
+| Local branch renamed with `git branch -m`; it still tracks the old GitHub branch | `git push -u origin <new-name>` (or `git push origin HEAD:<old-name>`) | 🔴 Mandatory | `fatal: The upstream branch of your current branch does not match the name of your current branch` | [7.2](#renaming-a-branch-that-is-already-on-github), [Issue 5](#issue-5-upstream-name-doesnt-match-after-a-rename) |
+| Branch never pushed with `-u` | `git push -u origin main` | 🔴 Mandatory | `fatal: The current branch main has no upstream branch` | [7.3](#73-push-a-project) |
+| GitHub has a commit you don't (your branch is behind) | `git fetch origin` → `git pull --no-rebase origin main` → `git push` | 🔴 Mandatory | `! [rejected] main -> main (fetch first)` / `! [rejected] ... (non-fast-forward)` | [13](#13-push-rejected--fetch-first) |
+| Branch doesn't exist locally or on GitHub | `git branch -a` to see names; `git fetch origin` first; or create it: `git switch -c main` | 🔴 Mandatory | `error: pathspec 'main' did not match any file(s) known to git` (on switch) | [7.2](#switching-between-branches) |
+| Uncommitted edits when switching branch | `git add .` → `git commit -m "..."`, or `git stash` → switch → `git stash pop` | 🔴 Mandatory | `error: Your local changes ... would be overwritten by checkout` | [7.2](#switching-between-branches) |
+| Deleting the branch you are on | `git switch <other-branch>` first, then `git branch -d main` | 🔴 Mandatory | `error: Cannot delete branch 'main' checked out` | — |
+| Checked out a commit, not a branch | `git switch main` (or keep the work: `git switch -c new-branch`) | 🔴 Mandatory (before you commit) | `You are in 'detached HEAD' state` | — |
+| `git remote add` run twice | `git remote set-url origin <url>` | 🔴 Mandatory | `error: remote origin already exists` | [7.2](#remote-commands) |
+| No remote linked yet | `git remote add origin <url>` | 🔴 Mandatory | `fatal: 'origin' does not appear to be a git repository` | [7.2](#remote-commands) |
+| Wrong URL, wrong account, or repo not created | Check `git remote -v`; create the repo on GitHub; fix with `git remote set-url origin <url>` | 🔴 Mandatory | `remote: Repository not found` | [2](#2-creating-a-new-github-repository) |
+| SSH key missing or not added to GitHub | `ssh-keygen ...` → add `.pub` on GitHub → `ssh -T git@github.com` | 🔴 Mandatory | `Permission denied (publickey)` | [7.2](#switching-a-remote-from-https-to-ssh) |
+| Network blocks HTTPS to GitHub | Switch to SSH: `git remote set-url origin git@github.com:<owner>/<repo>.git` | 🔴 Mandatory | `Failed to connect to github.com port 443` / `Connection was reset` (HTTPS) | [7.2](#switching-a-remote-from-https-to-ssh) |
+| Network blocks SSH port 22 | `%USERPROFILE%\.ssh\config` with `HostName ssh.github.com` / `Port 443`, or `ssh://git@ssh.github.com:443/<owner>/<repo>.git` | 🔴 Mandatory | `ssh: connect to host github.com port 22: Connection timed out` | [7.2](#switching-a-remote-from-https-to-ssh), [Issues 6–7](#issues-67-ssh-port-22-blocked--use-port-443) |
+| Brief network hiccup during the SSH handshake | Press Ctrl+C and run `ssh -T git@github.com` / `git push` again | 🔴 Mandatory (retry) | SSH login hangs once right after adding the port-443 config | [Issues 6–7](#issues-67-ssh-port-22-blocked--use-port-443) |
+| GitHub's key not yet in `known_hosts` | Run `ssh -T git@github.com` once and type `yes` | 🔴 Mandatory | `Host key verification failed` | — |
+| Git name/e-mail not set | `git config user.name "Your Name"` and `git config user.email "you@example.com"` (add `--global` for all repos) | 🔴 Mandatory | `Author identity unknown` / `Please tell me who you are` | — |
+| No changes since the last commit | Nothing to do; just `git push` if commits are waiting | ⚪ Nothing to do | `nothing to commit, working tree clean` | — |
+| New file not yet committed | `git add <file>` → `git commit -m "Add <file>"` → `git push` | 🔴 Mandatory (to get it on GitHub) | `?? <file>` in `git status --short` | [Issue 10](#issue-10-commit-a-new-file-already-done) |
+| File name with spaces not quoted | `git add "Collections and Arrays"` | 🔴 Mandatory | `pathspec 'Collections' did not match any files` | [7.3](#staging-a-single-file--why-quote-the-filename) |
+| Notepad added `.txt` | `ren Jenkinsfile.txt Jenkinsfile` / `ren .env.txt .env` | 🔴 Mandatory | `Jenkinsfile.txt` / `.env.txt` in the folder | [7.1](#notepad-adds-txt-by-mistake) |
+| Not in `.gitignore` | `echo .env>> .gitignore`; if already committed: `git rm -r --cached .env` → commit → push, and change the passwords | 🔴 Mandatory (secrets!) | `.env` or `node_modules` shows in `git status` | [9](#9-undoing--reverting-pushes) |
+| Project has no `.git`; a parent folder's repo is used | `git rev-parse --show-toplevel`, then fix the parent and `git init` in the project | 🔴 Mandatory | `git status` shows paths starting with `../`, or GitHub shows files from other projects | [8](#8-troubleshooting-fixing-a-hijacked-parent-remote), [12](#12-isolating-one-project-from-a-shared-parent-folder) |
+| Line-ending conversion on Windows | Harmless. To silence it: `git config --global core.autocrlf true`; to make it consistent for everyone: `.gitattributes` with `* text=auto` | 🟢 Optional (harmless) | `warning: LF will be replaced by CRLF` | [14](#scenario-5--the-whole-file-conflicts-after-a-one-line-change-line-endings), [Issue 8](#issue-8-lf-will-be-replaced-by-crlf) |
+| Same file changed on both sides | See [15.2 Conflict commands](#152-conflict-commands) | 🔴 Mandatory | `CONFLICT (content)` / `(add/add)` / `(modify/delete)` | [13](#conflict-same-file-on-both-sides-with-different-content), [14](#14-merge-conflicts--other-scenarios-and-how-to-fix-each) |
+| Git Bash commands pasted into Windows PowerShell 5.1 | Use the Command Prompt or PowerShell version (translation table) | 🔴 Mandatory | `The token '&&' is not a valid statement separator` / `'which'`, `'head'`, `'cat'` not recognized / `python - <<'EOF'` errors | [Issue 9](#issue-9-bash-commands-dont-work-in-powershell-or-command-prompt) |
+| The workflow runs only on `main` and `master` | Add your branch to both `branches:` lines in `.github\workflows\playwright.yml` | 🟢 Optional | GitHub Actions (CI) didn't run for the push | [Issue 11](#issue-11-make-ci-run-on-launchbrowser-optional) |
+| `goto(..., { waitUntil: 'domcontentloaded' })` continues as soon as the HTML arrives, and the title is already in it | After `goto`, add `await page.waitForLoadState('load', { timeout: 30_000 }).catch(...)` | 🔴 Mandatory (already in the spec) | Playwright test passes, but the browser closes before the page finishes loading | [Issues 1–3](#issues-13-page-load-and-slow-browsers) |
+| A widget on the UAT site never finishes loading in Firefox | Keep the 30 s cap with `.catch(...)`: a warning instead of a failure | 🔴 Mandatory (keep the `.catch`) | Firefox: `page 'load' event not fired within 30s` | [Issues 1–3](#issues-13-page-load-and-slow-browsers) |
+| UAT site slow; the per-test limit is 60 s | `npx playwright test --timeout=90000`, or `timeout: 90_000` in `playwright.config.ts` | 🟢 Optional (only if it times out) | Chromium sometimes takes about 47 s | [Issues 1–3](#issues-13-page-load-and-slow-browsers) |
+| Leftovers from a spec-file rename | Find with `findstr /n "paimanadev laptopScreen" playwright.config.ts tests\*.ts`, then edit | 🟢 Optional | Comments still say `paimanadev.spec.ts`; unused `laptopScreen`; one mis-indented line | [Issue 12](#issue-12-find-leftover-names-and-unused-code-optional) |
+
+### 15.2 Conflict commands
+
+| When | Command |
+|---|---|
+| Conflict — keep your local file, drop GitHub's | `git checkout --ours <file>` |
+| Conflict — keep GitHub's file, drop your local one | `git checkout --theirs <file>` |
+| Conflict — delete the file instead of keeping it | `git rm <file>` |
+| Mark a conflicted file as resolved | `git add <file>` |
+| List files still conflicted | `git diff --name-only --diff-filter=U` |
+| Find leftover conflict markers in tracked files | `git grep -n "<<<<<<<"` |
+| Pull an old version of a file out of history | `git show <commit-hash>:<file> > <new-file-name>` |
+| Give up on a merge/pull, restore the pre-pull state | `git merge --abort` |
+| Give up on a rebase | `git rebase --abort` |
+| Continue a rebase after fixing a conflict | `git rebase --continue` |
+
+During a **merge/pull**, *ours* = your local branch and *theirs* = GitHub's. During a **rebase** they are swapped. Details: [Section 14, Scenario 8](#scenario-8--conflict-during-a-rebase-pull).
+
+### 15.3 Before you start: go to the project (mandatory)
+
+Used by the detailed fixes in 15.4 (project `D:\Projects\paimanaUAT_launchBrowsers`, repo `ShivamPandit1213/Playwright_7Dec2026`, branch `launchbrowser`).
+
+```bat
+REM Command Prompt: go to the project folder. /d also switches the drive (e.g. from C: to D:)
+cd /d D:\Projects\paimanaUAT_launchBrowsers
+```
+
+```powershell
+# PowerShell: go to the project folder (no /d needed; PowerShell switches drives by itself)
+cd D:\Projects\paimanaUAT_launchBrowsers
+```
+
+
+### 15.4 Detailed fixes (paimanaUAT_launchBrowsers)
+
+Every step is marked 🔴 **Mandatory** (needed to fix the issue) or 🟢 **Optional** (a check, a shortcut or an alternative).
+
+#### Issues 1–3: page load and slow browsers
+
+**Step 1 (🔴 Mandatory): keep this fix in `tests\paimanaUATLaunch.spec.ts`** (already done):
+
+```ts
+// Open the home page; continue as soon as the HTML is ready (title is already in it)
+await page.goto('/', { waitUntil: 'domcontentloaded' });
+
+// Then wait for the FULL page load (images, scripts, styles), so the test doesn't
+// finish and close the browser while the page is still loading.
+// Max 30 s: Firefox never fires "load" on this site, so print a warning and carry on
+await page.waitForLoadState('load', { timeout: 30_000 }).catch(() => {
+  console.warn(`[${test.info().project.name}] page 'load' event not fired within 30s — continuing`);
+});
+
+// Check the browser tab title contains "PAIMANA" (retries for up to 5 s)
+await expect(page).toHaveTitle(/PAIMANA/);
+```
+
+**Step 2 (🟢 Optional): check it** (same in both shells):
+
+```bat
+REM Run every browser project with visible windows; --reporter=list prints each test as it finishes
+npx playwright test --headed --reporter=list
+REM Run only Chromium, visible
+npx playwright test --project=chromium --headed
+REM Open the HTML report of the last run in your browser
+npx playwright show-report
+```
+
+**Step 3 (🟢 Optional, only if Chromium times out** with `Test timeout of 60000ms exceeded`**): allow more time**
+
+```bat
+REM Allow 90 s per test for THIS run only (overrides "timeout" in playwright.config.ts)
+npx playwright test --timeout=90000
+```
+
+🟢 Optional: to make it permanent, in `playwright.config.ts` change `timeout: 60_000` to `timeout: 90_000`.
+
+
+#### Issue 4: `fatal: no branch named 'main'`
+
+The branch you rename must exist (same in both shells).
+
+**Step 1 (🔴 Mandatory): see the real branch names, then rename an existing one**
+
+```bat
+REM List local branches; * marks the one you are on. Only these names can be renamed
+git branch
+REM Rename an EXISTING branch: git branch -m <existing name> <new name>
+git branch -m launchbrowser loginOnPage
+```
+
+**Step 2 (🟢 Optional): check the new name**
+
+```bat
+REM List the branches again; the new name should be there
+git branch
+```
+
+
+#### Issue 5: upstream name doesn't match after a rename
+
+`git branch -m` renames only the local branch; it still points at the old GitHub branch (same in both shells).
+
+**Step 1 (🔴 Mandatory): choose ONE option**
+
+```bat
+REM Option A (recommended): create a branch with the SAME name on GitHub and link to it (-u).
+REM After this, a plain "git push" works on this branch
+git push -u origin launchbrowser
+
+REM Option B: push into GitHub's master instead.
+REM HEAD = your current commit; you must type this every time
+git push origin HEAD:master
+```
+
+**Step 2 (🟢 Optional): check the link**
+
+```bat
+REM Each branch, its last commit and the GitHub branch it tracks,
+REM e.g.  * launchbrowser 573331f [origin/launchbrowser]
+git branch -vv
+```
+
+🟢 Optional: re-link without pushing (only if the branch already exists on GitHub):
+
+```bat
+REM Make the current branch track origin/launchbrowser (-u = set upstream)
+git branch -u origin/launchbrowser
+```
+
+
+#### Issues 6–7: SSH port 22 blocked → use port 443
+
+**Step 1 (🔴 Mandatory): does the SSH config file exist?**
+
+```bat
+REM Command Prompt: show the file if it exists, otherwise print NOT FOUND
+if exist "%USERPROFILE%\.ssh\config" (type "%USERPROFILE%\.ssh\config") else (echo NOT FOUND)
+```
+
+```powershell
+# PowerShell: show the file if it exists, otherwise print NOT FOUND
+if (Test-Path "$HOME\.ssh\config") { Get-Content "$HOME\.ssh\config" } else { "NOT FOUND" }
+```
+
+**Step 2 (🔴 Mandatory if Step 1 printed NOT FOUND; skip it otherwise): create it**
+
+```bat
+REM Command Prompt: write the 4 lines into %USERPROFILE%\.ssh\config.
+REM The brackets group the echo commands; ">" sends their output into the file.
+REM No space before each "&", or a trailing space ends up in the file
+(echo Host github.com& echo     HostName ssh.github.com& echo     Port 443& echo     User git)> "%USERPROFILE%\.ssh\config"
+```
+
+```powershell
+# PowerShell: write the 4 lines into $HOME\.ssh\config.
+# `n = new line inside the text. -Encoding ascii: PowerShell 5.1 could otherwise
+# save the file in a format SSH can't read
+Set-Content -Path "$HOME\.ssh\config" -Encoding ascii -Value "Host github.com`n    HostName ssh.github.com`n    Port 443`n    User git"
+```
+
+What the 4 lines mean:
+
+```text
+Host github.com              ← applies to every git@github.com:... address
+    HostName ssh.github.com  ← GitHub's server that accepts SSH on port 443
+    Port 443                 ← use port 443 (usually open) instead of 22 (blocked)
+    User git                 ← GitHub's SSH user is always "git"
+```
+
+**Step 3 (🟢 Optional, recommended): test the login.** Success: `Hi ShivamPandit1213! You've successfully authenticated`. If it hangs, press **Ctrl+C** and try again.
+
+```bat
+REM Command Prompt: try the GitHub login 3 times (/L = count from 1, step 1, up to 3)
+for /L %i in (1,1,3) do ssh -T git@github.com
+```
+
+```powershell
+# PowerShell: try the GitHub login 3 times
+1..3 | ForEach-Object { ssh -T git@github.com }
+```
+
+**Step 4 (🔴 Mandatory): push.**
+
+```bat
+REM Upload the branch (same in both shells)
+git push
+```
+
+**🟢 Optional: other ways to avoid port 22** (use one of these instead of Steps 1–2; same in both shells):
+
+```bat
+REM Put port 443 directly in THIS repo's URL (no config file needed)
+git remote set-url origin ssh://git@ssh.github.com:443/ShivamPandit1213/Playwright_7Dec2026.git
+REM Or switch this repo to HTTPS (sign in through the browser pop-up or a token)
+git remote set-url origin https://github.com/ShivamPandit1213/Playwright_7Dec2026.git
+REM Check which URL the repo now uses (fetch and push)
+git remote -v
+```
+
+
+#### Issue 8: `LF will be replaced by CRLF`
+
+Harmless: no action needed.
+
+**🟢 Optional: stop the warnings** (same in both shells):
+
+```bat
+REM Git stores files with LF and gives Windows CRLF on checkout, without warning about it.
+REM --global = for every repository on this PC
+git config --global core.autocrlf true
+```
+
+
+#### Issue 9: Bash commands don't work in PowerShell or Command Prompt
+
+Commands from the other assistant's log were **Git Bash** commands it ran itself, not steps to repeat.
+
+**Step 1 (🔴 Mandatory): use the command for YOUR shell** from this table:
+
+| Task | Git Bash (failed) | Command Prompt | PowerShell 5.1 |
+|---|---|---|---|
+| Run B only if A worked | `A && B` | `A && B` (works in cmd) | `A; if ($?) { B }` |
+| Go to the project | `cd /d/Projects/...` | `cd /d D:\Projects\...` | `cd D:\Projects\...` |
+| Show a file | `cat file` | `type file` | `Get-Content file` |
+| First 30 lines | `... \| head -30` | `more` (page by page) | `... \| Select-Object -First 30` |
+| Last 2 lines | `... \| tail -2` | — | `... \| Select-Object -Last 2` |
+| Where is a program | `which ssh` | `where ssh` | `Get-Command ssh` |
+| Count matching lines | `grep -c "text" file` | `findstr /c:"text" file \| find /c /v ""` | `(Select-String -Path file -Pattern "text").Count` |
+| Repeat 3 times | `for i in 1 2 3; do ...; done` | `for /L %i in (1,1,3) do ...` | `1..3 \| ForEach-Object { ... }` |
+| Does a file exist | `test -e file` | `if exist file echo yes` | `Test-Path file` |
+| Run inline Python | `python - <<'EOF' ... EOF` | Save as `fix.py`, then `python fix.py` | Same |
+
+**Step 2 (🟢 Optional): the final check from the log, in both shells:**
+
+```bat
+REM Command Prompt
+REM Branch, last commit and what it tracks: expect "launchbrowser 573331f [origin/launchbrowser]"
+git branch -vv
+REM Files not yet committed: expect no output
+git status --short
+REM Is projectinfo.html tracked by Git? Prints the file name if yes, nothing if not
+git ls-files projectinfo.html
+REM Last 3 commits on this branch, newest first
+git log --oneline -3
+```
+
+```powershell
+# PowerShell
+# Branch, last commit and what it tracks: expect "launchbrowser 573331f [origin/launchbrowser]"
+git branch -vv
+# Files not yet committed: expect no output
+git status --short
+# Is projectinfo.html tracked by Git? Prints the file name if yes, nothing if not
+git ls-files projectinfo.html
+# Last 3 commits on this branch, newest first
+git log --oneline -3
+```
+
+
+#### Issue 10: commit a new file (already done)
+
+For next time (same in both shells). **All 3 steps 🔴 Mandatory**, in this order:
+
+```bat
+REM 1. Stage the new file for the next commit
+git add projectinfo.html
+REM 2. Save it as a commit with a message
+git commit -m "Add projectinfo.html"
+REM 3. Upload it; plain "git push" works because the branch is linked to origin/launchbrowser
+git push
+```
+
+
+#### Issue 11: make CI run on `launchbrowser` (optional)
+
+The whole issue is 🟢 Optional. If you do it, all steps below are needed.
+
+**Step 1: open the workflow**
+
+```bat
+REM Open the GitHub Actions workflow in Notepad (same in both shells)
+notepad .github\workflows\playwright.yml
+```
+
+**Step 2: edit it.** In the file, change **both** `branches:` lines (under `push:` and `pull_request:`):
+
+```yaml
+# Run the workflow for pushes / pull requests on these branches
+branches: [ main, master, launchbrowser ]
+```
+
+**Step 3: save, then commit and push**
+
+```bat
+REM Stage the changed workflow
+git add .github\workflows\playwright.yml
+REM Commit it
+git commit -m "Run CI on launchbrowser"
+REM Upload; GitHub Actions now starts for this branch (see the repo's Actions tab)
+git push
+```
+
+
+#### Issue 12: find leftover names and unused code (optional)
+
+The whole issue is 🟢 Optional (tests pass without it). If you do it, all steps below are needed.
+
+**Step 1: find the leftovers**
+
+```bat
+REM Command Prompt: list every line (with its number, /n) that still mentions
+REM paimanadev or laptopScreen, in the config and all test files
+findstr /n "paimanadev laptopScreen" playwright.config.ts tests\*.ts
+```
+
+```powershell
+# PowerShell: same search; | means "either word"
+Select-String -Path playwright.config.ts, tests\*.ts -Pattern "paimanadev|laptopScreen"
+```
+
+**Step 2: edit them**
+
+1. Change `paimanadev.spec.ts` to `paimanaUATLaunch.spec.ts` in those comments.
+2. Delete the unused `laptopScreen` block from `playwright.config.ts`.
+3. Open `tests\fixtures.ts` in VS Code and press **Shift+Alt+F** to fix the indentation.
+
+**Step 3: re-test, then commit and push**
+
+```bat
+REM Re-run the tests to make sure nothing broke (same in both shells)
+npx playwright test
+REM Stage, commit and upload the clean-up
+git add .
+git commit -m "Clean up comments and unused config"
+git push
+```
 
 [⬆ Back to top](#table-of-contents)
