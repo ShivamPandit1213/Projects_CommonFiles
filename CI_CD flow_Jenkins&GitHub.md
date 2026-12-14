@@ -21,21 +21,26 @@
       - [Renaming master to main](#renaming-master-to-main-and-pushing-it-as-a-new-branch)
       - [Renaming a branch that is already on GitHub](#renaming-a-branch-that-is-already-on-github)
       - [Checking how many branches the GitHub repo has](#checking-how-many-branches-the-github-repo-has)
-      - [Managing remotes](#managing-remotes--the-three-commands-together)
       - [Pointing a project at a different GitHub repository](#pointing-a-project-at-a-different-github-repository)
-      - [Switching a remote from HTTPS to SSH](#switching-a-remote-from-https-to-ssh)
    - [7.3 Push a project](#73-push-a-project)
+      - [Before you push: stage, commit, check](#before-you-push-stage-commit-check)
       - [Staging a single file](#staging-a-single-file--why-quote-the-filename)
+      - [Sync with GitHub (before pushing)](#sync-with-github-before-pushing)
+      - [Push commands and options](#push-commands-and-options)
+      - [Push safety](#push-safety)
       - [Push methods: HTTPS, SSH and GitHub CLI](#push-methods-https-ssh-and-github-cli)
+         - [Where each part of the address comes from](#where-each-part-of-the-address-comes-from)
          - [When to use HTTPS](#when-to-use-https)
          - [When to use SSH](#when-to-use-ssh)
-         - [From commit to push over SSH](#from-commit-to-push-over-ssh)
-         - [Checks when an SSH push fails](#checks-when-an-ssh-push-fails)
+            - [Create an SSH key and add it to GitHub](#create-an-ssh-key-and-add-it-to-github-once-per-pc)
+            - [Difference between SSH port 22 and port 443](#difference-between-ssh-port-22-and-port-443)
+            - [From commit to push over SSH](#from-commit-to-push-over-ssh)
+            - [Checks when an SSH push fails](#checks-when-an-ssh-push-fails)
          - [When to use GitHub CLI](#when-to-use-github-cli)
+         - [Switch between HTTPS, SSH and GitHub CLI](#switch-between-https-ssh-and-github-cli)
          - [How to push from now on](#how-to-push-from-now-on)
-      - [Push commands and options](#push-commands-and-options)
 8. [Troubleshooting: Fixing a Hijacked Parent Remote](#8-troubleshooting-fixing-a-hijacked-parent-remote)
-9. [Undoing / Reverting Pushes](#9-undoing--reverting-pushes)
+9. [Undoing / Reverting Commits and Pushes](#9-undoing--reverting-commits-and-pushes)
    - [Remove specific files/folders](#remove-specific-filesfolders-from-tracking-without-deleting-them-locally)
 10. [Deleting a GitHub Repository](#10-deleting-a-github-repository)
 11. [Recovery Path — Repo Has Wrong Content Baked Into History](#11-recovery-path--repo-has-wrong-content-baked-into-history)
@@ -59,9 +64,8 @@
    - [Backing out — abort](#backing-out--abort-and-return-to-before-the-pull)
 15. [Issues and how to fix them](#15-issues-and-how-to-fix-them)
    - [15.1 Summary of issues](#151-summary-of-issues)
-   - [15.2 Conflict commands](#152-conflict-commands)
-   - [15.3 Before you start: go to the project (mandatory)](#153-before-you-start-go-to-the-project-mandatory)
-   - [15.4 Detailed fixes (paimanaUAT_launchBrowsers)](#154-detailed-fixes-paimanauat_launchbrowsers)
+   - [15.2 Before you start: go to the project (mandatory)](#152-before-you-start-go-to-the-project-mandatory)
+   - [15.3 Detailed fixes (paimanaUAT_launchBrowsers)](#153-detailed-fixes-paimanauat_launchbrowsers)
       - [Issues 1–3: page load and slow browsers](#issues-13-page-load-and-slow-browsers)
       - [Issue 4: fatal: no branch named 'main'](#issue-4-fatal-no-branch-named-main)
       - [Issue 5: upstream name doesn't match after a rename](#issue-5-upstream-name-doesnt-match-after-a-rename)
@@ -102,30 +106,12 @@ Double-click to run. Watch the console for the initial admin password on first l
 
 ### Fixing `Jenkinsfile.txt` → `Jenkinsfile`
 
-Windows often saves `Jenkinsfile` as `Jenkinsfile.txt`. Jenkins requires the exact filename with no extension.
+Windows often saves `Jenkinsfile` as `Jenkinsfile.txt`. Jenkins requires the exact filename with no extension. Rename it: [Notepad adds .txt by mistake](#notepad-adds-txt-by-mistake).
+
+Then commit it:
 
 ```bat
-REM Go into the project folder; git works on the repo it finds from here
-cd C:\Users\shiva\OneDrive\JavaSelenium\paimana_1point1
-REM Rename: remove the .txt that Notepad added
-ren Jenkinsfile.txt Jenkinsfile
-REM List the file: the name must be exactly Jenkinsfile, nothing after it
-dir Jenkinsfile
-```
-
-`dir` should show `Jenkinsfile` with nothing after it — confirms the rename worked.
-
-View file content directly in CMD:
-
-```bat
-REM Print the file's content in the window to check it
-type Jenkinsfile
-```
-
-Commit it:
-
-```bat
-REM Stage only this file for the next commit (quotes protect spaces in names)
+REM Stage only this file for the next commit
 git add Jenkinsfile
 REM Save the staged changes as one commit with this message
 git commit -m "Add Jenkinsfile"
@@ -174,42 +160,31 @@ If `git remote -v` shows a URL that isn't yours, or `git status` doesn't mention
 
 ## 4. Full Setup — Every New Project, Step by Step
 
-Run this exact sequence any time you start a new project and want it as its own GitHub repo.
+Run this exact sequence any time you start a new project and want it as its own GitHub repo. Create the empty repository on GitHub first ([Section 2](#2-creating-a-new-github-repository)).
 
 ```bat
-REM Go into the project folder; git works on the repo it finds from here
+REM 🔴 1. Go into the EXACT project folder (never a parent folder)
 cd <project-folder>
-REM Create a new, empty Git repository (.git) in THIS folder
+REM 🔴 2. Create a new, separate Git repository (.git) in THIS folder
 git init
-REM Check this folder has its own hidden .git folder ("File Not Found" = no repo here yet)
+REM 🟢 3. Verify: this folder has its own hidden .git ("File Not Found" = no repo here)
 dir /a:h .git
-REM Stage every new and changed file in this folder
+REM 🔴 4. Stage this project's files
 git add .
-REM Show staged, unstaged and untracked files (paths must not start with ../)
+REM 🟢 5. Verify: paths look like src/..., pom.xml; "../" in front = wrong repo, stop
 git status
-REM Save the staged changes as one commit with this message
+REM 🔴 6. Save the first commit locally
 git commit -m "Initial commit"
-REM Link this repo to the GitHub repository, under the name "origin"
+REM 🔴 7. Link to the empty GitHub repo under the name "origin".
+REM    <url> = Code → Local → HTTPS (works on any network) or SSH (needs an SSH key)
 git remote add origin <url-from-GitHub>
-REM Rename the current branch to main (-M = even if that name already exists)
+REM 🔴 8. Name the branch main (-M = even if that name already exists)
 git branch -M main
-REM Upload main to GitHub and link it (-u), so a plain "git push" works next time
+REM 🔴 9. Upload main and link it (-u), so a plain "git push" works next time
 git push -u origin main
 ```
 
-### What each command does and when to use it
-
-| Step | Command | Purpose |
-|---|---|---|
-| 1 | `cd <project-folder>` | Enter the exact project folder — never a parent folder |
-| 2 | `git init` | Creates a **new, separate** `.git` in this folder |
-| 3 | `dir /a:h .git` | **Verify** — confirms `.git` exists locally here, not inherited from a parent |
-| 4 | `git add .` | Stages only this project's files |
-| 5 | `git status` | **Verify** — paths should show as `src/...`, `pom.xml` with **no `../`** prefix. If you see `../`, you're in the wrong repo |
-| 6 | `git commit -m "Initial commit"` | Saves the first commit locally |
-| 7 | `git remote add origin <url>` | Links the local repo to the empty GitHub repo you created |
-| 8 | `git branch -M main` | Sets the branch name to `main` |
-| 9 | `git push -u origin main` | Uploads the commit and sets upstream tracking |
+Which address to use in step 7: [Push methods: HTTPS, SSH and GitHub CLI](#push-methods-https-ssh-and-github-cli).
 
 **Rename to `master` instead**, if you want consistency with an older repo:
 
@@ -241,7 +216,10 @@ After step 9, run the checks in [Section 3](#3-verify-remote-linked-committed-an
 | `git rev-parse --show-toplevel` | Prints the actual repo root — should be *this* project's path, not a parent's |
 | `dir /a:h .git` | Confirms a `.git` folder physically exists here |
 | `git remote -v` | Shows which GitHub URL this repo pushes to — should print nothing if not yet linked |
-| `git branch` | Shows current branch name (`main` vs `master`) |
+| `git branch` | Lists local branches; `*` marks the current one (`main` vs `master`) |
+| `git branch --show-current` | Prints only the current branch name |
+| `git branch -vv` | Each branch, its last commit and the GitHub branch it is linked to; `ahead 1` = 1 commit not pushed |
+| `git status -sb` | Short status; first line shows branch and link, e.g. `## main...origin/main` |
 | `git status` | Shows staged/unstaged/untracked files — check paths have no `../` |
 | `git log --oneline` | Shows commit history, one line per commit |
 | `git diff` | Shows exact line changes before staging |
@@ -253,18 +231,45 @@ After step 9, run the checks in [Section 3](#3-verify-remote-linked-committed-an
 
 ## 6. Day-to-Day Workflow (After Initial Setup)
 
-Once `origin` and upstream tracking are set, every future change is three commands:
+Once `origin` and upstream tracking are set (Section 4), every change is the same routine. 🔴 = mandatory, 🟢 = check.
+
+**Command Prompt** (`D:\...>`):
 
 ```bat
-REM Stage every new and changed file in this folder
+REM 🔴 1. Go to the project folder (cd /d also switches the drive)
+cd /d D:\Projects\paimanaUAT_login
+REM 🟢 2. Check what changed; make sure .env and node_modules are NOT listed
+git status
+REM 🔴 3. Stage everything that changed
 git add .
-REM Save the staged changes as one commit with this message
+REM 🔴 4. Save it as one commit with a message saying what changed
 git commit -m "what changed"
-REM Upload your new commits to the linked GitHub branch
+REM 🔴 5. Upload to the linked GitHub branch (over HTTPS or SSH, whatever origin uses)
 git push
+REM 🟢 6. Check: "Your branch is up to date with 'origin/<branch>'"
+git status
 ```
 
-No `-u origin main` needed again — upstream is already remembered.
+**PowerShell** (`PS D:\...>`):
+
+```powershell
+# 🔴 1. Go to the project folder (cd also switches the drive)
+cd D:\Projects\paimanaUAT_login
+# 🟢 2. Check what changed; make sure .env and node_modules are NOT listed
+git status
+# 🔴 3. Stage everything that changed
+git add .
+# 🔴 4. Save it as one commit with a message saying what changed
+git commit -m "what changed"
+# 🔴 5. Upload to the linked GitHub branch (over HTTPS or SSH, whatever origin uses)
+git push
+# 🟢 6. Check: "Your branch is up to date with 'origin/<branch>'"
+git status
+```
+
+If `git push` times out or is refused: [How to push from now on](#how-to-push-from-now-on).
+
+No `-u origin main` needed again: upstream is already remembered.
 
 [⬆ Back to top](#table-of-contents)
 
@@ -277,8 +282,8 @@ Four parts, in the order you use them:
 | Part | Covers |
 |---|---|
 | [7.1 Create files](#71-create-files-of-different-types) | Empty or starter files of any type: `.ts`, `.js`, `.java`, `.xml`, `.json`, `.md`, `.env`, `.gitignore`, `Jenkinsfile`, `.bat`, folders |
-| [7.2 Branches and remotes](#72-branches-and-remotes) | Create, name, rename, switch, verify and count branches; link, check and change the GitHub URL; switch HTTPS → SSH |
-| [7.3 Push a project](#73-push-a-project) | Stage, commit, push methods (HTTPS, SSH, GitHub CLI), push options (`-u`, `--force`, `--force-with-lease`, `--dry-run`, …), sync with GitHub |
+| [7.2 Branches and remotes](#72-branches-and-remotes) | Create, name, rename, switch, verify and count branches; link, check and change the GitHub URL |
+| [7.3 Push a project](#73-push-a-project) | Stage, commit, everyday push, first push, sync with GitHub, push options (`-u`, `--force`, `--force-with-lease`, `--dry-run`, …), then push methods (HTTPS, SSH, GitHub CLI): which to use and how to switch |
 
 All commands are for **Command Prompt** (`D:\...>`). Lines starting with `REM` are comments and can be pasted as-is. PowerShell versions are given where the command differs.
 
@@ -358,6 +363,8 @@ dir /a Jenkinsfile* .env*
 REM Remove the .txt that Notepad added
 ren Jenkinsfile.txt Jenkinsfile
 ren .env.txt .env
+REM Check: the names must be exactly Jenkinsfile and .env, nothing after them
+dir /a Jenkinsfile .env
 ```
 
 #### Copy a file in the same folder
@@ -423,32 +430,12 @@ REM Without quotes, cmd would create a file called "Collections" and fail on the
 | Switch back to the previous branch | `git switch -` |
 | Link the current branch to its GitHub branch (no push) | `git branch -u origin/<branch-name>` |
 | Show each branch's linked GitHub branch and ahead/behind count | `git branch -vv` |
-| List branches on GitHub (as of the last fetch) | `git branch -r` |
-| List all branches (local + remote) | `git branch -a` |
-| Ask GitHub directly for its branch list | `git ls-remote --heads origin` |
-| Count how many branches are on GitHub | `git ls-remote --heads origin \| find /c "refs/heads/"` |
-| Refresh the remote branch list (drop deleted ones) | `git fetch --prune` |
+| List or count the branches on GitHub | see [Checking how many branches](#checking-how-many-branches-the-github-repo-has) |
 | Delete a local branch (already merged) | `git branch -d <branch-name>` |
 | Delete a local branch (even if not merged) | `git branch -D <branch-name>` |
 | Delete a branch on GitHub | `git push origin --delete <branch-name>` |
 
 `-m` vs `-M`: both rename. `-M` also overwrites a branch that already has the new name; `-m` refuses, which is safer.
-
-#### Verify the repository and branch
-
-```bat
-REM Is this folder its own repo? Must print THIS project's path, not a parent folder's
-git rev-parse --show-toplevel
-REM Does a .git folder exist here? ("File Not Found" = no repo of its own yet)
-dir /a:h .git
-REM Which branch am I on? Prints just the name, e.g. main
-git branch --show-current
-REM Every local branch, its last commit, and the GitHub branch it is linked to,
-REM e.g. "* main 5ae9cdf [origin/main] ..." ; "[origin/main: ahead 1]" = 1 commit not pushed
-git branch -vv
-REM Short status: first line shows branch and link, e.g. "## main...origin/main"
-git status -sb
-```
 
 #### Creating a new branch — create, switch, then push
 
@@ -462,12 +449,6 @@ git branch
 REM Upload feature-login to GitHub and link it (-u), so a plain "git push" works next time
 git push -u origin feature-login
 ```
-
-| Step | Command | Result |
-|---|---|---|
-| 1. Create and switch | `git checkout -b <branch-name>` | Creates the branch from your current commit and switches to it in one go. Newer Git also accepts `git switch -c <branch-name>` — same result |
-| 2. Verify | `git branch` | The `*` should sit next to the new branch name — confirms you're on it before committing anything |
-| 3. Push and set tracking | `git push -u origin <branch-name>` | Uploads the branch to GitHub and links it, so plain `git push` works from then on — same idea as step 9 in [Section 4](#4-full-setup--every-new-project-step-by-step) |
 
 `git branch <branch-name>` on its own creates the branch but leaves you on the current one — switch to it with `git checkout <branch-name>` (or `git switch <branch-name>`) when ready.
 
@@ -585,21 +566,11 @@ git branch -r
 |---|---|
 | Check which GitHub URL is linked | `git remote -v` |
 | Link to GitHub (first time) | `git remote add origin <url>` |
-| Change the URL (another repo, or HTTPS → SSH) | `git remote set-url origin <new-url>` |
+| Change the URL (another repo, or HTTPS ↔ SSH: [Switch](#switch-between-https-ssh-and-github-cli)) | `git remote set-url origin <new-url>` |
 | Remove the link | `git remote remove origin` |
 | Show details: URL, branches, what is ahead/behind | `git remote show origin` |
 
-#### Managing remotes — the three commands together
-
-These three are used as a set whenever a repo is linked to the wrong GitHub URL, or you need to check/replace it.
-
-| Step | Command | Result |
-|---|---|---|
-| 1. Check what's currently linked | `git remote -v` | Prints the URL for `(fetch)` and `(push)` — or nothing, if none is set |
-| 2. Remove it | `git remote remove origin` | Unlinks the repo from that URL — local commits are untouched |
-| 3. Re-link to the correct URL | `git remote add origin <correct-url>` | Points the repo at the right GitHub repository |
-
-`git remote set-url origin <correct-url>` does steps 2 and 3 in one command. Full walkthrough of when and why to use this sequence: see [Section 8 — Troubleshooting: Fixing a Hijacked Parent Remote](#8-troubleshooting-fixing-a-hijacked-parent-remote).
+`git remote set-url origin <url>` = `git remote remove origin` + `git remote add origin <url>` in one step. A project linked to the wrong repo: [Section 8](#8-troubleshooting-fixing-a-hijacked-parent-remote).
 
 #### Pointing a project at a different GitHub repository
 
@@ -618,56 +589,7 @@ REM Upload to the new repository and link the branch
 git push -u origin main
 ```
 
-| Command | Use when |
-|---|---|
-| `git remote set-url origin <new-url>` | `origin` exists and should point somewhere else (one step) |
-| `git remote remove origin` + `git remote add origin <url>` | Same result in two steps |
-| `git remote add origin <url>` | No `origin` yet (`git remote -v` prints nothing) |
-
 `.env` and other git-ignored files are never uploaded, whichever repository you push to.
-
-#### Switching a remote from HTTPS to SSH
-
-| | HTTPS | SSH |
-|---|---|---|
-| URL form | `https://github.com/<owner>/<repo>.git` | `git@github.com:<owner>/<repo>.git` |
-| Login | Browser / personal access token | SSH key on your PC, added to GitHub |
-| When blocked | `Failed to connect to github.com port 443` / `Connection was reset` | `port 22: Connection timed out` → use port 443 (below) |
-
-```bat
-REM 1. Check an SSH key exists (id_ed25519 and id_ed25519.pub)
-dir %USERPROFILE%\.ssh
-REM    If not: create one (no passphrase); then add the .pub on GitHub → Settings → SSH and GPG keys
-ssh-keygen -t ed25519 -C "your-github-email@example.com" -f "%USERPROFILE%\.ssh\id_ed25519" -N ""
-REM    Copy the PUBLIC key to paste on GitHub
-type %USERPROFILE%\.ssh\id_ed25519.pub | clip
-
-REM 2. Test the SSH login. Success = "Hi <user>! You've successfully authenticated"
-REM    (first time it asks "continue connecting (yes/no)?": type yes)
-ssh -T git@github.com
-
-REM 3. Change the repo's URL from HTTPS to SSH
-git remote set-url origin git@github.com:ShivamPandit1213/paimanaUAT_login.git
-
-REM 4. Check: both lines must start with git@github.com:
-git remote -v
-
-REM 5. Push as usual; no browser sign-in needed any more
-git push
-```
-
-**If SSH port 22 is blocked** (`Connection timed out` / `Connection reset` on port 22), send SSH over port 443: create `%USERPROFILE%\.ssh\config` (no extension) with these four lines:
-
-```text
-Host github.com
-  Hostname ssh.github.com
-  Port 443
-  User git
-```
-
-Or put the port directly in the URL: `git remote set-url origin ssh://git@ssh.github.com:443/ShivamPandit1213/paimanaUAT_login.git`.
-
-**Back from SSH to HTTPS:** `git remote set-url origin https://github.com/ShivamPandit1213/paimanaUAT_login.git`.
 
 ### 7.3 Push a project
 
@@ -675,19 +597,14 @@ Or put the port directly in the URL: `git remote set-url origin ssh://git@ssh.gi
 
 | When | Command |
 |---|---|
-| Check current folder contents | `dir` |
-| Enter a folder | `cd /d <path>` |
 | See what changed (staged / unstaged / untracked) | `git status` |
-| See the exact line changes before staging | `git diff` |
 | Stage all changes | `git add .` |
 | Stage one specific file | `git add "filename.ext"` — e.g. `git add "playwright.config.ts"` |
 | Stage multiple specific files | `git add "file1.ts" "file2.ts"` |
 | Unstage a file (keep the change) | `git restore --staged "file.ts"` |
 | Commit staged changes | `git commit -m "message"` |
-| View commit history | `git log --oneline` |
-| List every tracked file (what will be pushed) | `git ls-files` |
-| Rename a file (Windows) | `ren OldName NewName` |
-| View a file's content in CMD | `type filename` |
+
+More checks (`git diff`, `git log`, `git ls-files`, …): [Section 5](#5-verification-commands--use-before-every-commitpush).
 
 #### Staging a single file — why quote the filename
 
@@ -703,6 +620,41 @@ git add "src/main/java/com/paimana/pages/HomePage.java"
 ```
 
 Quotes are optional for simple filenames with no spaces, but using them every time removes the guesswork.
+
+#### Sync with GitHub (before pushing)
+
+| When | Command |
+|---|---|
+| Download GitHub's commits without changing your files | `git fetch origin` |
+| See commits GitHub has that you don't | `git log --oneline main..origin/main` |
+| See commits you have that GitHub doesn't | `git log --oneline origin/main..main` |
+| Merge GitHub's commits into your local branch | `git pull --no-rebase origin main` |
+| Park uncommitted edits / bring them back | `git stash` / `git stash pop` |
+
+#### Push commands and options
+
+| When | Command | What the option does |
+|---|---|---|
+| First push of a branch | `git push -u origin main` | `-u` (= `--set-upstream`) links local `main` to GitHub's `main`, so plain `git push` / `git pull` work afterwards |
+| Every push after that | `git push` | Pushes the current branch to its linked GitHub branch |
+| Push a specific branch | `git push origin <branch-name>` | Pushes that branch, whichever branch you are on |
+| Push a new branch | `git push -u origin <branch-name>` | Creates it on GitHub and links it |
+| Push every local branch | `git push --all origin` | All branches at once |
+| Push tags (versions) | `git push --tags` | Uploads tags such as `v1.0` |
+| See what would be pushed, without pushing | `git push --dry-run` | Nothing is uploaded |
+| Show more detail while pushing | `git push -v` | Verbose output (useful when debugging) |
+| Delete a branch on GitHub | `git push origin --delete <branch-name>` | Removes the remote branch only |
+| Overwrite GitHub, but only if nobody else pushed since your last fetch | `git push --force-with-lease` | Safer force: refuses if GitHub has commits you haven't seen |
+| ⛔ Overwrite GitHub's branch with yours | `git push --force origin <branch-name>` | Replaces GitHub's history; other people's commits on that branch are lost |
+
+#### Push safety
+
+| Command | Safe? | Use when |
+|---|---|---|
+| `git push` / `git push -u origin <branch>` | ✅ | Always the normal way |
+| `git push --dry-run` | ✅ | Checking before a risky push |
+| `git push --force-with-lease` | ⚠️ | Only after rewriting **your own** commits (e.g. `git commit --amend`) on a branch nobody else uses |
+| `git push --force` | ⛔ | Almost never. Never on `main` / `master`, never to get past "fetch first" ([Section 13](#13-push-rejected--fetch-first)) |
 
 #### Push methods: HTTPS, SSH and GitHub CLI
 
@@ -721,7 +673,7 @@ GitHub gives every repository three addresses: **Code** button → **Local** tab
 
 | Method | What you copy from GitHub | Purpose |
 |---|---|---|
-| HTTPS | `https://github.com/ShivamPandit1213/Playwright_7Dec2026.git` | Push and pull. You sign in with your GitHub account (browser or token) |
+| HTTPS | `https://github.com/ShivamPandit1213/Playwright_7Dec2026.git` | Push and pull. You sign in with your GitHub account (browser or token). Works on almost any network. **Your current setup** |
 | SSH | `git@github.com:ShivamPandit1213/Playwright_7Dec2026.git` | Push and pull. An SSH key on your PC proves who you are; no sign-in |
 | GitHub CLI | `gh repo clone ShivamPandit1213/Playwright_7Dec2026` | Download (clone) the repo, sign in, open pull requests from the terminal. It is **not** a third way to push: `git push` still runs over HTTPS or SSH |
 
@@ -762,7 +714,7 @@ git branch -vv
 
 ##### When to use HTTPS
 
-**Use it when:** you are on a new PC, on office or public Wi-Fi that blocks SSH, or you don't have an SSH key yet. It works on almost any network because it uses port 443, the same port as websites.
+**Use it when:** you are on a new PC, on office or public Wi-Fi that blocks SSH (like the Wi-Fi where both SSH ports timed out), or you don't have an SSH key yet. It works on almost any network because it is the same connection websites use (port 443).
 
 | What you need | Mandatory? |
 |---|---|
@@ -788,33 +740,11 @@ git push https://github.com/ShivamPandit1213/Playwright_7Dec2026.git launchbrows
 git push https://github.com/ShivamPandit1213/Playwright_7Dec2026.git launchbrowser
 ```
 
-**Always use HTTPS** (change the project's address permanently):
-
-**Command Prompt** (`D:\...>`):
-
-```bat
-REM 🔴 Point origin at the HTTPS address
-git remote set-url origin https://github.com/ShivamPandit1213/Playwright_7Dec2026.git
-REM 🟢 Check: both lines should start with https://
-git remote -v
-REM 🔴 Push as usual from now on
-git push
-```
-
-**PowerShell** (`PS D:\...>`):
-
-```powershell
-# 🔴 Point origin at the HTTPS address
-git remote set-url origin https://github.com/ShivamPandit1213/Playwright_7Dec2026.git
-# 🟢 Check: both lines should start with https://
-git remote -v
-# 🔴 Push as usual from now on
-git push
-```
+**Always use HTTPS** (change the project's address permanently): see [SSH → HTTPS](#ssh--https).
 
 ##### When to use SSH
 
-**Use it when:** you push often from your own PC and don't want sign-in prompts. Needs an SSH key once; after that there is nothing to type. Some networks block SSH port 22; see the port options below.
+**Use it when:** you push often from your own PC, SSH isn't blocked on the network, and you don't want sign-in prompts. Needs an SSH key once; after that there is nothing to type. Some networks block port 22, port 443 or both: see [Difference between SSH port 22 and port 443](#difference-between-ssh-port-22-and-port-443).
 
 | What you need | Mandatory? |
 |---|---|
@@ -823,42 +753,106 @@ git push
 | The `.pub` key added on GitHub: **Settings** → **SSH and GPG keys** → **New SSH key** | 🔴 Mandatory |
 | `%USERPROFILE%\.ssh\config` (Command Prompt) = `$HOME\.ssh\config` (PowerShell) that sends SSH over port 443 | 🟢 Optional (only if port 22 is blocked on your network) |
 
-Create the key and add it to GitHub (once per PC): [Switching a remote from HTTPS to SSH](#switching-a-remote-from-https-to-ssh).
+No key yet? [Create an SSH key and add it to GitHub](#create-an-ssh-key-and-add-it-to-github-once-per-pc) first.
 
-**Always use SSH**:
+**Always use SSH** (change the project's address permanently): see [HTTPS → SSH](#https--ssh).
+
+###### Create an SSH key and add it to GitHub (once per PC)
 
 **Command Prompt** (`D:\...>`):
 
 ```bat
-REM 🔴 Point origin at the SSH address
-git remote set-url origin git@github.com:ShivamPandit1213/Playwright_7Dec2026.git
-REM 🟢 Check: both lines should start with git@github.com:
-git remote -v
-REM 🟢 Test the login: "Hi ShivamPandit1213! You've successfully authenticated"
+REM 🟢 1. Is there a key already? Look for id_ed25519 and id_ed25519.pub
+dir %USERPROFILE%\.ssh
+REM 🔴 2. Only if not: create one (-t = key type, -C = label, -f = file, -N "" = no passphrase)
+ssh-keygen -t ed25519 -C "your-github-email@example.com" -f "%USERPROFILE%\.ssh\id_ed25519" -N ""
+REM 🔴 3. Copy the PUBLIC key (.pub) to the clipboard
+type %USERPROFILE%\.ssh\id_ed25519.pub | clip
+REM 🔴 4. On GitHub: Settings → SSH and GPG keys → New SSH key → paste → Add SSH key
+REM 🟢 5. Test: "Hi ShivamPandit1213! You've successfully authenticated"
+REM    (the first time it asks "continue connecting (yes/no)?": type yes)
 ssh -T git@github.com
-REM 🔴 Push as usual
-git push
 ```
 
 **PowerShell** (`PS D:\...>`):
 
 ```powershell
-# 🔴 Point origin at the SSH address
-git remote set-url origin git@github.com:ShivamPandit1213/Playwright_7Dec2026.git
-# 🟢 Check: both lines should start with git@github.com:
-git remote -v
-# 🟢 Test the login: "Hi ShivamPandit1213! You've successfully authenticated"
+# 🟢 1. Is there a key already? Look for id_ed25519 and id_ed25519.pub
+dir $HOME\.ssh
+# 🔴 2. Only if not: create one. -N '""' = no passphrase (PowerShell 5.1 needs the quotes like this)
+ssh-keygen -t ed25519 -C "your-github-email@example.com" -f "$HOME\.ssh\id_ed25519" -N '""'
+# 🔴 3. Copy the PUBLIC key (.pub) to the clipboard
+Get-Content $HOME\.ssh\id_ed25519.pub | Set-Clipboard
+# 🔴 4. On GitHub: Settings → SSH and GPG keys → New SSH key → paste → Add SSH key
+# 🟢 5. Test: "Hi ShivamPandit1213! You've successfully authenticated"
+#    (the first time it asks "continue connecting (yes/no)?": type yes)
 ssh -T git@github.com
-# 🔴 Push as usual
-git push
 ```
 
-**SSH port 22 vs port 443.** SSH always connects through a port, and GitHub accepts it on two. Your SSH key and login are the same on both; only the network route changes. Which one works depends on the network you are on.
+Never share or upload `id_ed25519` (the file without `.pub`): it is your private key.
 
-| Port | Address | When to use |
+###### Difference between SSH port 22 and port 443
+
+Both are the same SSH connection, with the same key and the same login. Only the "door" (port) and the address change:
+
+| | Port 22 | Port 443 |
 |---|---|---|
-| 22 | `github.com` | The standard SSH port. Works on most networks; used when the port-443 block in `.ssh\config` is commented out (your current setup) |
-| 443 | `ssh.github.com` | GitHub's backup, for networks that block port 22. Port 443 is normally used for websites, so it's rarely blocked; some networks (yours) still block SSH on it |
+| Address | `github.com` | `ssh.github.com` |
+| What the port is normally for | SSH (its standard port) | Websites (HTTPS) |
+| Your SSH key and login | Same | Same |
+| Speed / security | Same (both fully encrypted) | Same |
+| Often blocked on | Office, college and public Wi-Fi | Rarely blocked (it would break websites), but some networks detect and block SSH on it |
+| Used when | Default: no port-443 block in `.ssh\config` (or it is commented out with `#`) | The 4-line port-443 block in `.ssh\config` is switched on |
+| Test command | `ssh -T -o HostName=github.com -o Port=22 git@github.com` | `ssh -T -p 443 git@ssh.github.com` |
+| One push, without editing the config | `git -c core.sshCommand="ssh -o HostName=github.com -o Port=22" push` | `git -c core.sshCommand="ssh -o HostName=ssh.github.com -o Port=443" push` |
+
+**How to choose on a network:** run both tests; use the one that answers `Hi ShivamPandit1213! You've successfully authenticated`. If neither does, use HTTPS ([Switch between HTTPS, SSH and GitHub CLI](#switch-between-https-ssh-and-github-cli)).
+
+**Why HTTPS can work when SSH on port 443 doesn't:** HTTPS uses port 443 too, but it is a different protocol: the same traffic your browser sends. A network that blocks SSH on 443 still lets it through.
+
+**Test both ports** (🟢 Optional, recommended before choosing):
+
+**Command Prompt** (`D:\...>`):
+
+```bat
+REM Test port 22 (ignores the port-443 block in .ssh\config for this test only)
+ssh -T -o HostName=github.com -o Port=22 git@github.com
+REM Test port 443 (GitHub's backup address)
+ssh -T -p 443 git@ssh.github.com
+REM "Hi ShivamPandit1213! You've successfully authenticated" = that port works on this network
+REM "Connection timed out" / "Connection reset" = that port is blocked here
+```
+
+**PowerShell** (`PS D:\...>`):
+
+```powershell
+# Test port 22 (ignores the port-443 block in .ssh\config for this test only)
+ssh -T -o HostName=github.com -o Port=22 git@github.com
+# Test port 443 (GitHub's backup address)
+ssh -T -p 443 git@ssh.github.com
+# "Hi ShivamPandit1213! You've successfully authenticated" = that port works on this network
+# "Connection timed out" / "Connection reset" = that port is blocked here
+```
+
+**One push over a chosen port, without editing the config** (🟢 Optional):
+
+**Command Prompt** (`D:\...>`):
+
+```bat
+REM Push over port 22 this time only
+git -c core.sshCommand="ssh -o HostName=github.com -o Port=22" push
+REM Push over port 443 this time only
+git -c core.sshCommand="ssh -o HostName=ssh.github.com -o Port=443" push
+```
+
+**PowerShell** (`PS D:\...>`):
+
+```powershell
+# Push over port 22 this time only
+git -c core.sshCommand="ssh -o HostName=github.com -o Port=22" push
+# Push over port 443 this time only
+git -c core.sshCommand="ssh -o HostName=ssh.github.com -o Port=443" push
+```
 
 **Choose the port with `.ssh\config`** (🟢 Optional: only needed for port 443). The file is `%USERPROFILE%\.ssh\config` in Command Prompt and `$HOME\.ssh\config` in PowerShell:
 
@@ -888,27 +882,7 @@ In the file, a `#` at the start of a line turns it off:
 
 Remove the four `#` in front of `Host`, `HostName`, `Port` and `User` to switch port 443 back on. Save; the next `git push` uses it.
 
-**One push over port 22 while the port-443 block is ON** (doesn't edit the file):
-
-**Command Prompt** (`D:\...>`):
-
-```bat
-REM 🟢 One push over normal SSH port 22, ignoring the port-443 config for this command only.
-REM -c = a setting for this one command; core.sshCommand = the ssh command Git runs;
-REM HostName=github.com and Port=22 replace the values from the config file
-git -c core.sshCommand="ssh -o HostName=github.com -o Port=22" push
-```
-
-**PowerShell** (`PS D:\...>`):
-
-```powershell
-# 🟢 One push over normal SSH port 22, ignoring the port-443 config for this command only.
-# -c = a setting for this one command; core.sshCommand = the ssh command Git runs;
-# HostName=github.com and Port=22 replace the values from the config file
-git -c core.sshCommand="ssh -o HostName=github.com -o Port=22" push
-```
-
-##### From commit to push over SSH
+###### From commit to push over SSH
 
 ```text
 1. Edit files in VS Code (save)
@@ -958,39 +932,9 @@ git -c core.sshCommand="ssh -o HostName=github.com -o Port=22" push
    "## launchbrowser...origin/launchbrowser"  (no "ahead") = laptop and GitHub match
 ```
 
-The same steps as commands, with what is mandatory:
+The same steps as commands, for Command Prompt and PowerShell: [6. Day-to-Day Workflow](#6-day-to-day-workflow-after-initial-setup).
 
-**Command Prompt** (`D:\...>`):
-
-```bat
-REM 🟢 See which files changed
-git status
-REM 🔴 Stage the changes (one file, or "git add ." for everything)
-git add playwright.config.ts
-REM 🔴 Save a snapshot in your LOCAL repository
-git commit -m "message"
-REM 🔴 Upload the new commits to GitHub over SSH
-git push
-REM 🟢 Check: no "ahead" after origin/launchbrowser = laptop and GitHub match
-git status -sb
-```
-
-**PowerShell** (`PS D:\...>`):
-
-```powershell
-# 🟢 See which files changed
-git status
-# 🔴 Stage the changes (one file, or "git add ." for everything)
-git add playwright.config.ts
-# 🔴 Save a snapshot in your LOCAL repository
-git commit -m "message"
-# 🔴 Upload the new commits to GitHub over SSH
-git push
-# 🟢 Check: no "ahead" after origin/launchbrowser = laptop and GitHub match
-git status -sb
-```
-
-##### Checks when an SSH push fails
+###### Checks when an SSH push fails
 
 Run them top to bottom; the first one without the good answer is the problem.
 
@@ -1064,9 +1008,133 @@ git push
 gh pr create
 ```
 
+##### Switch between HTTPS, SSH and GitHub CLI
+
+Your project uses **one** address at a time, stored under the name `origin`. Switching only changes that address: your files, commits and branch stay the same. GitHub CLI isn't an address. It sets which of the two (HTTPS or SSH) `gh` uses and can sign Git in for HTTPS.
+
+**Which one to switch to:**
+
+| Situation | Switch to | Why |
+|---|---|---|
+| `ssh -T git@github.com` and `ssh -T -p 443 git@ssh.github.com` both time out | HTTPS | SSH blocked on both ports; HTTPS uses the normal website connection |
+| You want no sign-in prompts and SSH works on the network | SSH | The key logs you in; nothing to type |
+| Port 22 blocked, but `ssh -T -p 443 git@ssh.github.com` answers "Hi …" | SSH over port 443 | Turn on the port-443 block in `.ssh\config` (see [When to use SSH](#when-to-use-ssh)) |
+| You use `gh` and want it (and HTTPS pushes) to use your `gh` sign-in | GitHub CLI settings | `gh` clones with the protocol you choose and can sign Git in |
+
+**Step 0 (🟢 Optional, recommended): see what you use now** with `git remote -v`: `https://...` = HTTPS, `git@github.com:...` = SSH ([more checks](#where-each-part-of-the-address-comes-from)).
+
+###### SSH → HTTPS
+
+| What you need | Mandatory? |
+|---|---|
+| The HTTPS address (**Code** → **Local** → **HTTPS**) | 🔴 Mandatory |
+| A GitHub sign-in in the browser the first time (or a Personal Access Token) | 🔴 Mandatory |
+
+**Command Prompt** (`D:\...>`):
+
+```bat
+REM 🔴 1. Point origin at the HTTPS address
+git remote set-url origin https://github.com/ShivamPandit1213/Playwright_7Dec2026.git
+REM 🟢 2. Check: both lines start with https://
+git remote -v
+REM 🔴 3. Push; a browser sign-in window appears the first time only
+git push
+```
+
+**PowerShell** (`PS D:\...>`):
+
+```powershell
+# 🔴 1. Point origin at the HTTPS address
+git remote set-url origin https://github.com/ShivamPandit1213/Playwright_7Dec2026.git
+# 🟢 2. Check: both lines start with https://
+git remote -v
+# 🔴 3. Push; a browser sign-in window appears the first time only
+git push
+```
+
+`Everything up-to-date` also counts as success: Git reached GitHub and had nothing new to send.
+
+###### HTTPS → SSH
+
+| What you need | Mandatory? |
+|---|---|
+| The SSH address (**Code** → **Local** → **SSH**) | 🔴 Mandatory |
+| An SSH key on this PC, with the `.pub` key added on GitHub (once per PC: [Create an SSH key](#create-an-ssh-key-and-add-it-to-github-once-per-pc)) | 🔴 Mandatory |
+| SSH not blocked on this network (test in step 1) | 🔴 Mandatory |
+
+**Command Prompt** (`D:\...>`):
+
+```bat
+REM 🔴 1. Test SSH first: "Hi ShivamPandit1213!..." = works. Timed out = stay on HTTPS
+ssh -T git@github.com
+REM 🟢    If that timed out, test port 443 too
+ssh -T -p 443 git@ssh.github.com
+REM 🔴 2. Point origin at the SSH address
+git remote set-url origin git@github.com:ShivamPandit1213/Playwright_7Dec2026.git
+REM 🟢 3. Check: both lines start with git@github.com:
+git remote -v
+REM 🔴 4. Push as usual
+git push
+```
+
+**PowerShell** (`PS D:\...>`):
+
+```powershell
+# 🔴 1. Test SSH first: "Hi ShivamPandit1213!..." = works. Timed out = stay on HTTPS
+ssh -T git@github.com
+# 🟢    If that timed out, test port 443 too
+ssh -T -p 443 git@ssh.github.com
+# 🔴 2. Point origin at the SSH address
+git remote set-url origin git@github.com:ShivamPandit1213/Playwright_7Dec2026.git
+# 🟢 3. Check: both lines start with git@github.com:
+git remote -v
+# 🔴 4. Push as usual
+git push
+```
+
+Test SSH **before** step 2. Otherwise `git push` just hangs and times out on a network that blocks SSH.
+
+###### GitHub CLI: choose HTTPS or SSH
+
+GitHub CLI doesn't change `origin` in a project you already have (use SSH → HTTPS or HTTPS → SSH above for that). It decides which address `gh repo clone` writes into **new** clones, and it can act as Git's sign-in for HTTPS.
+
+🔴 Mandatory first: GitHub CLI installed and `gh auth login` done ([When to use GitHub CLI](#when-to-use-github-cli)).
+
+**Command Prompt** (`D:\...>`):
+
+```bat
+REM 🟢 Make gh use HTTPS for new clones (write "ssh" instead of "https" for SSH)
+gh config set git_protocol https
+REM 🟢 Let git use your gh sign-in for HTTPS pushes (no separate browser sign-in)
+gh auth setup-git
+REM 🟢 Check the account and protocol gh uses
+gh auth status
+```
+
+**PowerShell** (`PS D:\...>`):
+
+```powershell
+# 🟢 Make gh use HTTPS for new clones (write "ssh" instead of "https" for SSH)
+gh config set git_protocol https
+# 🟢 Let git use your gh sign-in for HTTPS pushes (no separate browser sign-in)
+gh auth setup-git
+# 🟢 Check the account and protocol gh uses
+gh auth status
+```
+
+###### Switch summary
+
+| From → To | Command (same in Command Prompt and PowerShell) | Mandatory first |
+|---|---|---|
+| SSH → HTTPS | `git remote set-url origin https://github.com/ShivamPandit1213/Playwright_7Dec2026.git` | Nothing (browser sign-in on the first push) |
+| HTTPS → SSH | `git remote set-url origin git@github.com:ShivamPandit1213/Playwright_7Dec2026.git` | SSH key on GitHub; `ssh -T git@github.com` answers "Hi …" |
+| SSH port 22 → port 443 | Turn on the port-443 block in `.ssh\config` | `ssh -T -p 443 git@ssh.github.com` answers "Hi …" |
+| One push only, without switching | `git push https://github.com/ShivamPandit1213/Playwright_7Dec2026.git launchbrowser` | Nothing |
+| `gh` clones → HTTPS / SSH | `gh config set git_protocol https` / `gh config set git_protocol ssh` | `gh auth login` |
+
 ##### How to push from now on
 
-1. 🔴 **First try a plain push.** It uses whatever `origin` and your SSH config are set to:
+1. 🔴 **First try a plain push.** It uses whatever `origin` is set to (HTTPS or SSH) and, for SSH, your `.ssh\config`:
 
    **Command Prompt** (`D:\...>`):
 
@@ -1082,14 +1150,16 @@ gh pr create
    git push
    ```
 
-2. **If it times out**, use whichever of these works on that network (🟢 pick one):
+2. **If it times out**, check which address `origin` uses (`git remote -v`), then use whichever of these works on that network (🟢 pick one):
 
-   | Network | Command (type it the same way in Command Prompt and PowerShell) | Changes your settings? |
-   |---|---|---|
-   | Port 22 open, port 443 SSH blocked | `git -c core.sshCommand="ssh -o HostName=github.com -o Port=22" push` | No, this push only |
-   | SSH blocked completely | `git push https://github.com/ShivamPandit1213/Playwright_7Dec2026.git launchbrowser` | No, this push only. Browser sign-in the first time |
+   | `origin` is | Network | Command (type it the same way in Command Prompt and PowerShell) | Changes your settings? |
+   |---|---|---|---|
+   | SSH | Port 22 blocked, port 443 open | `git -c core.sshCommand="ssh -o HostName=ssh.github.com -o Port=443" push` | No, this push only |
+   | SSH | Port 443 SSH blocked, port 22 open | `git -c core.sshCommand="ssh -o HostName=github.com -o Port=22" push` | No, this push only |
+   | SSH | SSH blocked on both ports | `git push https://github.com/ShivamPandit1213/Playwright_7Dec2026.git launchbrowser` | No, this push only. Browser sign-in the first time |
+   | HTTPS | `Failed to connect to github.com port 443` | Wait a minute and run `git push` again; if it keeps failing, use another network (e.g. phone hotspot) | No |
 
-3. 🟢 **If one way keeps working on that network**, make it permanent with `git remote set-url origin <address>` (HTTPS or SSH above), so plain `git push` works again.
+3. 🟢 **If one way keeps working on that network**, make it permanent ([Switch between HTTPS, SSH and GitHub CLI](#switch-between-https-ssh-and-github-cli)), so plain `git push` works again.
 
 4. 🟢 **Check it arrived:**
 
@@ -1108,76 +1178,6 @@ gh pr create
    ```
 
    On GitHub: **Branches** page → `launchbrowser` shows "Updated just now".
-
-| Method | Port | Sign-in | Best for |
-|---|---|---|---|
-| HTTPS | 443 | Browser / token (remembered by Git Credential Manager) | Any network; first push on a new PC |
-| SSH (port 22) | 22 | SSH key, nothing to type | Networks where port 22 is open (your current setup) |
-| SSH (port 443) | 443 | SSH key, nothing to type | Networks that block port 22 (port-443 block in `.ssh\config` switched on) |
-| GitHub CLI | uses HTTPS or SSH | `gh auth login` once | Cloning, signing in, pull requests |
-
-#### Push commands and options
-
-| When | Command | What the option does |
-|---|---|---|
-| First push of a branch | `git push -u origin main` | `-u` (= `--set-upstream`) links local `main` to GitHub's `main`, so plain `git push` / `git pull` work afterwards |
-| Every push after that | `git push` | Pushes the current branch to its linked GitHub branch |
-| Push a specific branch | `git push origin <branch-name>` | Pushes that branch, whichever branch you are on |
-| Push a new branch | `git push -u origin <branch-name>` | Creates it on GitHub and links it |
-| Push every local branch | `git push --all origin` | All branches at once |
-| Push tags (versions) | `git push --tags` | Uploads tags such as `v1.0` |
-| See what would be pushed, without pushing | `git push --dry-run` | Nothing is uploaded |
-| Show more detail while pushing | `git push -v` | Verbose output (useful when debugging) |
-| Delete a branch on GitHub | `git push origin --delete <branch-name>` | Removes the remote branch only |
-| Overwrite GitHub, but only if nobody else pushed since your last fetch | `git push --force-with-lease` | Safer force: refuses if GitHub has commits you haven't seen |
-| ⛔ Overwrite GitHub's branch with yours | `git push --force origin <branch-name>` | Replaces GitHub's history; other people's commits on that branch are lost |
-
-#### Push safety
-
-| Command | Safe? | Use when |
-|---|---|---|
-| `git push` / `git push -u origin <branch>` | ✅ | Always the normal way |
-| `git push --dry-run` | ✅ | Checking before a risky push |
-| `git push --force-with-lease` | ⚠️ | Only after rewriting **your own** commits (e.g. `git commit --amend`) on a branch nobody else uses |
-| `git push --force` | ⛔ | Almost never. Never on `main` / `master`, never to get past "fetch first" ([Section 13](#13-push-rejected--fetch-first)) |
-
-#### Everyday push
-
-```bat
-REM 1. Go to the project folder
-cd /d D:\Projects\paimanaUAT_login
-REM 2. Check what changed; make sure .env and node_modules are NOT listed
-git status
-REM 3. Stage everything that changed
-git add .
-REM 4. Save it as one commit with a message saying what changed
-git commit -m "what changed"
-REM 5. Upload to the linked GitHub branch
-git push
-REM 6. Check: "Your branch is up to date with 'origin/main'"
-git status
-```
-
-#### First push of a new project
-
-```bat
-REM Link to the empty GitHub repository
-git remote add origin git@github.com:ShivamPandit1213/paimanaUAT_login.git
-REM Name the branch main
-git branch -M main
-REM Upload and link the branch (-u); only needed this first time
-git push -u origin main
-```
-
-#### Sync with GitHub (before pushing)
-
-| When | Command |
-|---|---|
-| Download GitHub's commits without changing your files | `git fetch origin` |
-| See commits GitHub has that you don't | `git log --oneline main..origin/main` |
-| See commits you have that GitHub doesn't | `git log --oneline origin/main..main` |
-| Merge GitHub's commits into your local branch | `git pull --no-rebase origin main` |
-| Park uncommitted edits / bring them back | `git stash` / `git stash pop` |
 
 [⬆ Back to top](#table-of-contents)
 
@@ -1217,7 +1217,7 @@ git remote remove origin
 
 ---
 
-## 9. Undoing / Reverting Pushes
+## 9. Undoing / Reverting Commits and Pushes
 
 ### Remove specific files/folders from tracking without deleting them locally
 
@@ -1300,14 +1300,7 @@ If a repo's commit history already contains the wrong files (rather than just th
 |---|---|
 | 1 | Delete the repo on GitHub (Settings → Danger Zone) |
 | 2 | Create a new empty repo, same name, no README/gitignore/license |
-| 3 | `cd <project-folder>` |
-| 4 | `dir /a:h .git` — confirm it has its own `.git`, separate from any parent |
-| 5 | `git add .` |
-| 6 | `git status` — confirm no `../` paths appear |
-| 7 | `git commit -m "Initial commit"` |
-| 8 | `git remote add origin <new-repo-url>` |
-| 9 | `git branch -M main` (or `master`) |
-| 10 | `git push -u origin main` |
+| 3–11 | Run [Section 4](#4-full-setup--every-new-project-step-by-step) steps 1–9 in the project folder |
 
 [⬆ Back to top](#table-of-contents)
 
@@ -2043,11 +2036,12 @@ Commands are for **Command Prompt** (`REM` comments) and **PowerShell** (`#` com
 | `git remote add` run twice | `git remote set-url origin <url>` | 🔴 Mandatory | `error: remote origin already exists` | [7.2](#remote-commands) |
 | No remote linked yet | `git remote add origin <url>` | 🔴 Mandatory | `fatal: 'origin' does not appear to be a git repository` | [7.2](#remote-commands) |
 | Wrong URL, wrong account, or repo not created | Check `git remote -v`; create the repo on GitHub; fix with `git remote set-url origin <url>` | 🔴 Mandatory | `remote: Repository not found` | [2](#2-creating-a-new-github-repository) |
-| SSH key missing or not added to GitHub | `ssh-keygen ...` → add `.pub` on GitHub → `ssh -T git@github.com` | 🔴 Mandatory | `Permission denied (publickey)` | [7.2](#switching-a-remote-from-https-to-ssh) |
-| Network blocks HTTPS to GitHub | Switch to SSH: `git remote set-url origin git@github.com:<owner>/<repo>.git` | 🔴 Mandatory | `Failed to connect to github.com port 443` / `Connection was reset` (HTTPS) | [7.2](#switching-a-remote-from-https-to-ssh), [When to use SSH](#when-to-use-ssh) |
-| Network blocks SSH port 22 | `%USERPROFILE%\.ssh\config` with `HostName ssh.github.com` / `Port 443`, or `ssh://git@ssh.github.com:443/<owner>/<repo>.git` | 🔴 Mandatory | `ssh: connect to host github.com port 22: Connection timed out` | [7.2](#switching-a-remote-from-https-to-ssh), [Issues 6–7](#issues-67-ssh-port-22-blocked--use-port-443), [How to push from now on](#how-to-push-from-now-on) |
+| SSH key missing or not added to GitHub | `ssh-keygen ...` → add `.pub` on GitHub → `ssh -T git@github.com` | 🔴 Mandatory | `Permission denied (publickey)` | [Create an SSH key](#create-an-ssh-key-and-add-it-to-github-once-per-pc) |
+| Network blocks HTTPS to GitHub | Switch to SSH: `git remote set-url origin git@github.com:<owner>/<repo>.git` | 🔴 Mandatory | `Failed to connect to github.com port 443` / `Connection was reset` (HTTPS) | [When to use SSH](#when-to-use-ssh) |
+| Network blocks SSH port 22 | `%USERPROFILE%\.ssh\config` with `HostName ssh.github.com` / `Port 443`, or `ssh://git@ssh.github.com:443/<owner>/<repo>.git` | 🔴 Mandatory | `ssh: connect to host github.com port 22: Connection timed out` | [Issues 6–7](#issues-67-ssh-port-22-blocked--use-port-443), [How to push from now on](#how-to-push-from-now-on) |
 | Your network blocks SSH over port 443 (`ssh.github.com`), which your `.ssh\config` uses | One push over port 22: `git -c core.sshCommand="ssh -o HostName=github.com -o Port=22" push`; or over HTTPS: `git push https://github.com/ShivamPandit1213/Playwright_7Dec2026.git launchbrowser` | 🔴 Mandatory (pick one) | `git push` times out / `ssh: connect to host ssh.github.com port 443: Connection timed out` | [How to push from now on](#how-to-push-from-now-on) |
 | The network cuts SSH to GitHub on port 443 (HTTPS on the same port still works) | Test `ssh -T -o HostName=github.com -o Port=22 git@github.com`; if that also fails, switch to HTTPS: `git remote set-url origin https://github.com/<owner>/<repo>.git` → `git push` | 🔴 Mandatory (pick one) | `Connection reset by 20.207.73.83 port 443` / `fatal: Could not read from remote repository` | [Issue 14](#issue-14-connection-reset-on-port-443-ssh) |
+| The network blocks SSH on both port 22 and port 443 | Switch to HTTPS: `git remote set-url origin https://github.com/ShivamPandit1213/Playwright_7Dec2026.git` → `git remote -v` → `git push` | 🔴 Mandatory | `ssh: connect to host github.com port 22: Connection timed out` **and** `ssh: connect to host ssh.github.com port 443: Connection timed out` | [Switch between HTTPS, SSH and GitHub CLI](#switch-between-https-ssh-and-github-cli) |
 | Brief network hiccup during the SSH handshake | Press Ctrl+C and run `ssh -T git@github.com` / `git push` again | 🔴 Mandatory (retry) | SSH login hangs once right after adding the port-443 config | [Issues 6–7](#issues-67-ssh-port-22-blocked--use-port-443) |
 | GitHub CLI not installed, or the window was opened before installing it | `winget install --id GitHub.cli`, close and reopen the window, then `gh auth login` | 🔴 Mandatory (only if you use GitHub CLI) | `'gh' is not recognized as an internal or external command` | [When to use GitHub CLI](#when-to-use-github-cli) |
 | HTTPS push asked for a password and your GitHub password was refused | Sign in through the browser window, or use a Personal Access Token as the password | 🔴 Mandatory | `remote: Support for password authentication was removed` | [When to use HTTPS](#when-to-use-https) |
@@ -2058,10 +2052,10 @@ Commands are for **Command Prompt** (`REM` comments) and **PowerShell** (`#` com
 | New file not yet committed | `git add <file>` → `git commit -m "Add <file>"` → `git push` | 🔴 Mandatory (to get it on GitHub) | `?? <file>` in `git status --short` | [Issue 10](#issue-10-commit-a-new-file-already-done) |
 | File name with spaces not quoted | `git add "Collections and Arrays"` | 🔴 Mandatory | `pathspec 'Collections' did not match any files` | [7.3](#staging-a-single-file--why-quote-the-filename) |
 | Notepad added `.txt` | `ren Jenkinsfile.txt Jenkinsfile` / `ren .env.txt .env` | 🔴 Mandatory | `Jenkinsfile.txt` / `.env.txt` in the folder | [7.1](#notepad-adds-txt-by-mistake) |
-| Not in `.gitignore` | `echo .env>> .gitignore`; if already committed: `git rm -r --cached .env` → commit → push, and change the passwords | 🔴 Mandatory (secrets!) | `.env` or `node_modules` shows in `git status` | [9](#9-undoing--reverting-pushes) |
+| Not in `.gitignore` | `echo .env>> .gitignore`; if already committed: `git rm -r --cached .env` → commit → push, and change the passwords | 🔴 Mandatory (secrets!) | `.env` or `node_modules` shows in `git status` | [9](#9-undoing--reverting-commits-and-pushes) |
 | Project has no `.git`; a parent folder's repo is used | `git rev-parse --show-toplevel`, then fix the parent and `git init` in the project | 🔴 Mandatory | `git status` shows paths starting with `../`, or GitHub shows files from other projects | [8](#8-troubleshooting-fixing-a-hijacked-parent-remote), [12](#12-isolating-one-project-from-a-shared-parent-folder) |
 | Line-ending conversion on Windows | Harmless. To silence it: `git config --global core.autocrlf true`; to make it consistent for everyone: `.gitattributes` with `* text=auto` | 🟢 Optional (harmless) | `warning: LF will be replaced by CRLF` | [14](#scenario-5--the-whole-file-conflicts-after-a-one-line-change-line-endings), [Issue 8](#issue-8-lf-will-be-replaced-by-crlf) |
-| Same file changed on both sides | See [15.2 Conflict commands](#152-conflict-commands) | 🔴 Mandatory | `CONFLICT (content)` / `(add/add)` / `(modify/delete)` | [13](#conflict-same-file-on-both-sides-with-different-content), [14](#14-merge-conflicts--other-scenarios-and-how-to-fix-each) |
+| Same file changed on both sides | Pick a side (`git checkout --ours <file>` / `--theirs <file>`) or edit by hand → `git add <file>` → `git commit` → `git push` | 🔴 Mandatory | `CONFLICT (content)` / `(add/add)` / `(modify/delete)` | [13](#conflict-same-file-on-both-sides-with-different-content), [14](#conflict-summary-table) |
 | Git Bash commands pasted into Windows PowerShell 5.1 | Use the Command Prompt or PowerShell version (translation table) | 🔴 Mandatory | `The token '&&' is not a valid statement separator` / `'which'`, `'head'`, `'cat'` not recognized / `python - <<'EOF'` errors | [Issue 9](#issue-9-bash-commands-dont-work-in-powershell-or-command-prompt) |
 | The workflow runs only on `main` and `master` | Add your branch to both `branches:` lines in `.github\workflows\playwright.yml` | 🟢 Optional | GitHub Actions (CI) didn't run for the push | [Issue 11](#issue-11-make-ci-run-on-launchbrowser-optional) |
 | `goto(..., { waitUntil: 'domcontentloaded' })` continues as soon as the HTML arrives, and the title is already in it | After `goto`, add `await page.waitForLoadState('load', { timeout: 30_000 }).catch(...)` | 🔴 Mandatory (already in the spec) | Playwright test passes, but the browser closes before the page finishes loading | [Issues 1–3](#issues-13-page-load-and-slow-browsers) |
@@ -2069,26 +2063,9 @@ Commands are for **Command Prompt** (`REM` comments) and **PowerShell** (`#` com
 | UAT site slow; the per-test limit is 60 s | `npx playwright test --timeout=90000`, or `timeout: 90_000` in `playwright.config.ts` | 🟢 Optional (only if it times out) | Chromium sometimes takes about 47 s | [Issues 1–3](#issues-13-page-load-and-slow-browsers) |
 | Leftovers from a spec-file rename | Find with `findstr /n "paimanadev laptopScreen" playwright.config.ts tests\*.ts`, then edit | 🟢 Optional | Comments still say `paimanadev.spec.ts`; unused `laptopScreen`; one mis-indented line | [Issue 12](#issue-12-find-leftover-names-and-unused-code-optional) |
 
-### 15.2 Conflict commands
+### 15.2 Before you start: go to the project (mandatory)
 
-| When | Command |
-|---|---|
-| Conflict — keep your local file, drop GitHub's | `git checkout --ours <file>` |
-| Conflict — keep GitHub's file, drop your local one | `git checkout --theirs <file>` |
-| Conflict — delete the file instead of keeping it | `git rm <file>` |
-| Mark a conflicted file as resolved | `git add <file>` |
-| List files still conflicted | `git diff --name-only --diff-filter=U` |
-| Find leftover conflict markers in tracked files | `git grep -n "<<<<<<<"` |
-| Pull an old version of a file out of history | `git show <commit-hash>:<file> > <new-file-name>` |
-| Give up on a merge/pull, restore the pre-pull state | `git merge --abort` |
-| Give up on a rebase | `git rebase --abort` |
-| Continue a rebase after fixing a conflict | `git rebase --continue` |
-
-During a **merge/pull**, *ours* = your local branch and *theirs* = GitHub's. During a **rebase** they are swapped. Details: [Section 14, Scenario 8](#scenario-8--conflict-during-a-rebase-pull).
-
-### 15.3 Before you start: go to the project (mandatory)
-
-Used by the detailed fixes in 15.4 (project `D:\Projects\paimanaUAT_launchBrowsers`, repo `ShivamPandit1213/Playwright_7Dec2026`, branch `launchbrowser`).
+Used by the detailed fixes in 15.3 (project `D:\Projects\paimanaUAT_launchBrowsers`, repo `ShivamPandit1213/Playwright_7Dec2026`, branch `launchbrowser`).
 
 ```bat
 REM Command Prompt: go to the project folder. /d also switches the drive (e.g. from C: to D:)
@@ -2101,7 +2078,7 @@ cd D:\Projects\paimanaUAT_launchBrowsers
 ```
 
 
-### 15.4 Detailed fixes (paimanaUAT_launchBrowsers)
+### 15.3 Detailed fixes (paimanaUAT_launchBrowsers)
 
 Every step is marked 🔴 **Mandatory** (needed to fix the issue) or 🟢 **Optional** (a check, a shortcut or an alternative).
 
@@ -2462,32 +2439,12 @@ Connection reset by 20.207.73.83 port 443
 fatal: Could not read from remote repository.
 ```
 
-**Cause:** `.ssh\config` sends SSH to GitHub over port 443, and this network cuts that connection. HTTPS uses the same port but is a different protocol, so `git push https://...` still works (it printed `Everything up-to-date`).
+**Cause:** `.ssh\config` sends SSH to GitHub over port 443, and this network cuts that connection. HTTPS uses the same port but is a different protocol, so `git push https://...` still works.
 
-**Step 1 (🟢 Optional): is anything waiting to be pushed?**
+**Step 1 (🟢 Optional): is anything waiting to be pushed?** Run `git branch -vv`: no `ahead N` after `[origin/launchbrowser]` = nothing to push.
 
-```bat
-REM No "ahead N" after [origin/launchbrowser] = nothing to push (same in both shells)
-git branch -vv
-```
+**Step 2 (🔴 Mandatory): test both SSH ports:** [Difference between SSH port 22 and port 443](#difference-between-ssh-port-22-and-port-443).
 
-**Step 2 (🔴 Mandatory): find a way that works on this network** (same in both shells)
-
-```bat
-REM Test SSH over port 443 (uses your config): "Hi ShivamPandit1213!..." = works
-ssh -T git@github.com
-REM Test SSH over port 22, ignoring the config for this test only
-ssh -T -o HostName=github.com -o Port=22 git@github.com
-```
-
-**Step 3 (🔴 Mandatory): push with the way that worked**
-
-| Test result | Push with |
-|---|---|
-| Port 443 works | `git push` |
-| Only port 22 works | `git -c core.sshCommand="ssh -o HostName=github.com -o Port=22" push` |
-| Both reset | `git remote set-url origin https://github.com/ShivamPandit1213/Playwright_7Dec2026.git` → `git push` (browser sign-in the first time) |
-
-Back to SSH later (on a network where it works): `git remote set-url origin git@github.com:ShivamPandit1213/Playwright_7Dec2026.git`.
+**Step 3 (🔴 Mandatory): push with the way that works:** [How to push from now on](#how-to-push-from-now-on). On the network where both ports were blocked, the fix was switching to HTTPS ([SSH → HTTPS](#ssh--https)).
 
 [⬆ Back to top](#table-of-contents)
