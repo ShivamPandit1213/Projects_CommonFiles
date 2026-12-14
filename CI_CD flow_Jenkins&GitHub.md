@@ -1236,66 +1236,66 @@ Each explanation first says what every part of the example means, then **Result:
 
 #### Git options used in this file
 
-| Command | Option | Example command | What the option means in this example |
-|---|---|---|---|
-| `git push` | `-u` | `git push -u origin launchbrowser` | `-u` = set upstream, `origin` = your GitHub repository, `launchbrowser` = the branch<br>**Result:** pushes `launchbrowser` and links it to GitHub's `launchbrowser`; next time plain `git push` is enough |
-| | `--force` | `git push --force origin main` | `--force` = overwrite<br>**Result:** ⛔ GitHub's `main` becomes a copy of yours; commits only on GitHub are deleted |
-| | `--force-with-lease` | `git push --force-with-lease` | `--force-with-lease` = overwrite only if safe<br>**Result:** ⚠️ overwrites the linked GitHub branch only if nobody pushed to it since your last fetch |
-| | `--dry-run` | `git push --dry-run` | `--dry-run` = **rehearsal**<br>**Result:** shows which commits would go to which branch; uploads nothing |
-| | `-v` | `git push -v` | `-v` = **verbose**<br>**Result:** prints the address and every step of the push, to see where it fails |
-| | `--all` | `git push --all origin` | `--all` = **every branch**<br>**Result:** pushes all local branches to GitHub at once, not just the current one |
-| | `--tags` | `git push --tags` | `--tags` = **version labels**<br>**Result:** pushes your tags (such as `v1.0`) to GitHub |
-| | `--delete` | `git push origin --delete master` | `--delete` = **remove on GitHub**<br>`master` = the GitHub branch<br>**Result:** deletes `master` on GitHub; your local branches are not touched |
-| | `HEAD:master` | `git push origin HEAD:master` | `HEAD` = your current commit<br>`:master` = into GitHub's `master`<br>**Result:** pushes your current branch into GitHub's `master`, even though your branch has another name |
-| `git commit` | `-m` | `git commit -m "Add projectinfo.html"` | `-m` = **message**<br>**Result:** saves the staged changes as a commit called "Add projectinfo.html" |
-| | `--amend` | `git commit --amend -m "Better message"` | `--amend` = **replace the last commit**<br>**Result:** the last commit is replaced by one with the message "Better message" (plus any newly staged changes). Only before pushing |
-| `git add` | `.` | `git add .` | `.` = **this folder** and everything in it<br>**Result:** stages every new, changed and deleted file in this folder and its sub-folders |
-| `git branch` | `-m` | `git branch -m master launchbrowser` | `-m` = rename, `master` = old name, `launchbrowser` = new name<br>**Result:** renames your local branch; GitHub's branch keeps its old name until you push the new one |
-| | `-d` | `git branch -d feature-login` | `-d` = delete (safe)<br>**Result:** deletes the local `feature-login` only if its work is merged |
-| | `-u` | `git branch -u origin/launchbrowser` | `-u` = set upstream, `origin/launchbrowser` = GitHub's branch<br>**Result:** links the current branch to it, without pushing |
-| | `-a` | `git branch -a` | `-a` = **all**<br>**Result:** lists your local branches and GitHub's (`remotes/origin/...`) together |
-| | `-vv` | `git branch -vv` | `-vv` = extra verbose<br>**Result:** each branch's last commit and linked GitHub branch; `ahead 1` = one commit waiting to be pushed |
-| | `--show-current` | `git branch --show-current` | `--show-current` = only the current branch<br>**Result:** prints just its name, e.g. `launchbrowser` |
-| `git switch` | `-c` | `git switch -c feature-login` | `-c` = create, `feature-login` = new branch<br>**Result:** creates `feature-login` and switches to it |
-| | `-` | `git switch -` | `-` = **previous branch**<br>**Result:** switches back to the branch you were on just before |
-| `git checkout` | `-b` | `git checkout -b feature-login` | `-b` = new branch<br>**Result:** same as `git switch -c feature-login` |
-| | `-- .` | `git checkout -- .` | `--` = what follows are files, `.` = this folder<br>**Result:** ⛔ throws away all uncommitted changes; files go back to the last commit |
-| `git status` | `-sb` | `git status -sb` | `-s` = short, `-b` = branch<br>**Result:** `## launchbrowser...origin/launchbrowser` on the first line, then one short line per changed file |
-| | `--short` | `git status --short` | `--short` = one line per file<br>**Result:** `??` = new file, `M` = modified, `A` = staged new file; nothing printed = nothing to commit |
-| `git log` | `--oneline` | `git log --oneline` | `--oneline` = one line per commit<br>**Result:** short hash + message, e.g. `2089734 update multiple files…` |
-| | `-3` | `git log --oneline -3` | `-3` = only **3** commits<br>**Result:** shows the last 3 commits, newest first |
-| | `main..origin/main` | `git log --oneline main..origin/main` | `A..B` = commits in B that are not in A<br>**Result:** commits that GitHub's `main` has and your `main` doesn't (what a pull would bring) |
-| `git pull` | `--no-rebase` | `git pull --no-rebase origin main` | `--no-rebase` = merge, `origin main` = GitHub's `main`<br>**Result:** downloads GitHub's `main` and joins it with yours in one merge commit |
-| | `-X ignore-space-at-eol` | `git pull --no-rebase -X ignore-space-at-eol origin main` | `-X` = a merge setting, `ignore-space-at-eol` = ignore line endings<br>**Result:** merges while ignoring CRLF/LF differences, so only real changes conflict |
-| `git fetch` | `--prune` | `git fetch --prune` | `--prune` = **clean up**<br>**Result:** downloads GitHub's branch list and removes branches deleted on GitHub from `git branch -r` |
-| `git remote` | `-v` | `git remote -v` | `-v` = verbose<br>**Result:** shows `origin`'s address for fetch and push, e.g. `https://github.com/ShivamPandit1213/Playwright_7Dec2026.git` |
-| `git rm` | `-r --cached` | `git rm -r --cached node_modules` | `-r` = **whole folder**, `--cached` = tracking only<br>**Result:** `node_modules` leaves Git (and GitHub after the next push) but stays on your PC |
-| `git restore` | `--staged` | `git restore --staged app.ts` | `--staged` = staging area<br>**Result:** unstages `app.ts`; your edits stay |
-| `git reset` | `--soft HEAD~1` | `git reset --soft HEAD~1` | `--soft` = keep changes, `HEAD~1` = one commit back<br>**Result:** undoes the last commit; its changes stay staged |
-| | `--hard` | `git reset --hard 4523a37` | `--hard` = reset files too, `4523a37` = target commit<br>**Result:** ⛔ branch and files go back to `4523a37`; everything after is deleted |
-| `git merge` | `--abort` | `git merge --abort` | `--abort` = **cancel**<br>**Result:** cancels the half-finished merge/pull; every file goes back to before the pull |
-| `git rebase` | `--abort` | `git rebase --abort` | `--abort` = cancel<br>**Result:** your branch goes back to how it was before the rebase |
-| | `--continue` | `git rebase --continue` | `--continue` = **go on**<br>**Result:** after fixing and `git add`-ing a conflicted file, continues with the next commit |
-| `git diff` | `--name-only --diff-filter=U` | `git diff --name-only --diff-filter=U` | `--name-only` = only file names, `--diff-filter=U` = only **unmerged** files<br>**Result:** lists the files still in conflict |
-| `git grep` | `-n` | `git grep -n "<<<<<<<"` | `-n` = **line numbers**, `"<<<<<<<"` = the text<br>**Result:** finds leftover conflict markers in tracked files, with file and line number |
-| `git show` | `--stat` | `git show --stat origin/main` | `--stat` = **file summary**, `origin/main` = GitHub's latest `main` commit<br>**Result:** lists the files that commit changed and how many lines |
-| `git ls-remote` | `--heads` | `git ls-remote --heads origin` | `--heads` = **branches only** (no tags), `origin` = your GitHub repository<br>**Result:** asks GitHub right now which branches it has |
-| `git rev-parse` | `--show-toplevel` | `git rev-parse --show-toplevel` | `--show-toplevel` = the **root folder**<br>**Result:** prints the repository's root, e.g. `D:/Projects/paimanaUAT_launchBrowsers`; a parent folder = wrong repo |
-| `git config` | `--global` | `git config --global core.autocrlf true` | `--global` = **every repository** on this PC, `core.autocrlf true` = convert line endings automatically<br>**Result:** stops the "LF will be replaced by CRLF" warnings everywhere |
-| `git init` | `-b main` | `git init -b main` | `-b main` = first **branch** name<br>**Result:** creates a new repository whose first branch is `main` instead of `master` |
-| `git` | `-c` | `git -c core.sshCommand="ssh -o HostName=github.com -o Port=22" push` | `-c` = setting for this one command, `HostName=github.com -o Port=22` = server and port<br>**Result:** this one push goes over port 22, ignoring the port-443 block in `.ssh\config` |
+| Option | Example command | What the option means in this example |
+|---|---|---|
+| `-u` | `git push -u origin launchbrowser` | `-u` = set upstream, `origin` = your GitHub repository, `launchbrowser` = the branch<br>**Result:** pushes `launchbrowser` and links it to GitHub's `launchbrowser`; next time plain `git push` is enough |
+| `--force` | `git push --force origin main` | `--force` = overwrite<br>**Result:** ⛔ GitHub's `main` becomes a copy of yours; commits only on GitHub are deleted |
+| `--force-with-lease` | `git push --force-with-lease` | `--force-with-lease` = overwrite only if safe<br>**Result:** ⚠️ overwrites the linked GitHub branch only if nobody pushed to it since your last fetch |
+| `--dry-run` | `git push --dry-run` | `--dry-run` = **rehearsal**<br>**Result:** shows which commits would go to which branch; uploads nothing |
+| `-v` | `git push -v` | `-v` = **verbose**<br>**Result:** prints the address and every step of the push, to see where it fails |
+| `--all` | `git push --all origin` | `--all` = **every branch**<br>**Result:** pushes all local branches to GitHub at once, not just the current one |
+| `--tags` | `git push --tags` | `--tags` = **version labels**<br>**Result:** pushes your tags (such as `v1.0`) to GitHub |
+| `--delete` | `git push origin --delete master` | `--delete` = **remove on GitHub**<br>`master` = the GitHub branch<br>**Result:** deletes `master` on GitHub; your local branches are not touched |
+| `HEAD:master` | `git push origin HEAD:master` | `HEAD` = your current commit<br>`:master` = into GitHub's `master`<br>**Result:** pushes your current branch into GitHub's `master`, even though your branch has another name |
+| `-m` | `git commit -m "Add projectinfo.html"` | `-m` = **message**<br>**Result:** saves the staged changes as a commit called "Add projectinfo.html" |
+| `--amend` | `git commit --amend -m "Better message"` | `--amend` = **replace the last commit**<br>**Result:** the last commit is replaced by one with the message "Better message" (plus any newly staged changes). Only before pushing |
+| `.` | `git add .` | `.` = **this folder** and everything in it<br>**Result:** stages every new, changed and deleted file in this folder and its sub-folders |
+| `-m` | `git branch -m master launchbrowser` | `-m` = rename, `master` = old name, `launchbrowser` = new name<br>**Result:** renames your local branch; GitHub's branch keeps its old name until you push the new one |
+| `-d` | `git branch -d feature-login` | `-d` = delete (safe)<br>**Result:** deletes the local `feature-login` only if its work is merged |
+| `-u` | `git branch -u origin/launchbrowser` | `-u` = set upstream, `origin/launchbrowser` = GitHub's branch<br>**Result:** links the current branch to it, without pushing |
+| `-a` | `git branch -a` | `-a` = **all**<br>**Result:** lists your local branches and GitHub's (`remotes/origin/...`) together |
+| `-vv` | `git branch -vv` | `-vv` = extra verbose<br>**Result:** each branch's last commit and linked GitHub branch; `ahead 1` = one commit waiting to be pushed |
+| `--show-current` | `git branch --show-current` | `--show-current` = only the current branch<br>**Result:** prints just its name, e.g. `launchbrowser` |
+| `-c` | `git switch -c feature-login` | `-c` = create, `feature-login` = new branch<br>**Result:** creates `feature-login` and switches to it |
+| `-` | `git switch -` | `-` = **previous branch**<br>**Result:** switches back to the branch you were on just before |
+| `-b` | `git checkout -b feature-login` | `-b` = new branch<br>**Result:** same as `git switch -c feature-login` |
+| `-- .` | `git checkout -- .` | `--` = what follows are files, `.` = this folder<br>**Result:** ⛔ throws away all uncommitted changes; files go back to the last commit |
+| `-sb` | `git status -sb` | `-s` = short, `-b` = branch<br>**Result:** `## launchbrowser...origin/launchbrowser` on the first line, then one short line per changed file |
+| `--short` | `git status --short` | `--short` = one line per file<br>**Result:** `??` = new file, `M` = modified, `A` = staged new file; nothing printed = nothing to commit |
+| `--oneline` | `git log --oneline` | `--oneline` = one line per commit<br>**Result:** short hash + message, e.g. `2089734 update multiple files…` |
+| `-3` | `git log --oneline -3` | `-3` = only **3** commits<br>**Result:** shows the last 3 commits, newest first |
+| `main..origin/main` | `git log --oneline main..origin/main` | `A..B` = commits in B that are not in A<br>**Result:** commits that GitHub's `main` has and your `main` doesn't (what a pull would bring) |
+| `--no-rebase` | `git pull --no-rebase origin main` | `--no-rebase` = merge, `origin main` = GitHub's `main`<br>**Result:** downloads GitHub's `main` and joins it with yours in one merge commit |
+| `-X ignore-space-at-eol` | `git pull --no-rebase -X ignore-space-at-eol origin main` | `-X` = a merge setting, `ignore-space-at-eol` = ignore line endings<br>**Result:** merges while ignoring CRLF/LF differences, so only real changes conflict |
+| `--prune` | `git fetch --prune` | `--prune` = **clean up**<br>**Result:** downloads GitHub's branch list and removes branches deleted on GitHub from `git branch -r` |
+| `-v` | `git remote -v` | `-v` = verbose<br>**Result:** shows `origin`'s address for fetch and push, e.g. `https://github.com/ShivamPandit1213/Playwright_7Dec2026.git` |
+| `-r --cached` | `git rm -r --cached node_modules` | `-r` = **whole folder**, `--cached` = tracking only<br>**Result:** `node_modules` leaves Git (and GitHub after the next push) but stays on your PC |
+| `--staged` | `git restore --staged app.ts` | `--staged` = staging area<br>**Result:** unstages `app.ts`; your edits stay |
+| `--soft HEAD~1` | `git reset --soft HEAD~1` | `--soft` = keep changes, `HEAD~1` = one commit back<br>**Result:** undoes the last commit; its changes stay staged |
+| `--hard` | `git reset --hard 4523a37` | `--hard` = reset files too, `4523a37` = target commit<br>**Result:** ⛔ branch and files go back to `4523a37`; everything after is deleted |
+| `--abort` | `git merge --abort` | `--abort` = **cancel**<br>**Result:** cancels the half-finished merge/pull; every file goes back to before the pull |
+| `--abort` | `git rebase --abort` | `--abort` = cancel<br>**Result:** your branch goes back to how it was before the rebase |
+| `--continue` | `git rebase --continue` | `--continue` = **go on**<br>**Result:** after fixing and `git add`-ing a conflicted file, continues with the next commit |
+| `--name-only --diff-filter=U` | `git diff --name-only --diff-filter=U` | `--name-only` = only file names, `--diff-filter=U` = only **unmerged** files<br>**Result:** lists the files still in conflict |
+| `-n` | `git grep -n "<<<<<<<"` | `-n` = **line numbers**, `"<<<<<<<"` = the text<br>**Result:** finds leftover conflict markers in tracked files, with file and line number |
+| `--stat` | `git show --stat origin/main` | `--stat` = **file summary**, `origin/main` = GitHub's latest `main` commit<br>**Result:** lists the files that commit changed and how many lines |
+| `--heads` | `git ls-remote --heads origin` | `--heads` = **branches only** (no tags), `origin` = your GitHub repository<br>**Result:** asks GitHub right now which branches it has |
+| `--show-toplevel` | `git rev-parse --show-toplevel` | `--show-toplevel` = the **root folder**<br>**Result:** prints the repository's root, e.g. `D:/Projects/paimanaUAT_launchBrowsers`; a parent folder = wrong repo |
+| `--global` | `git config --global core.autocrlf true` | `--global` = **every repository** on this PC, `core.autocrlf true` = convert line endings automatically<br>**Result:** stops the "LF will be replaced by CRLF" warnings everywhere |
+| `-b main` | `git init -b main` | `-b main` = first **branch** name<br>**Result:** creates a new repository whose first branch is `main` instead of `master` |
+| `-c` | `git -c core.sshCommand="ssh -o HostName=github.com -o Port=22" push` | `-c` = setting for this one command, `HostName=github.com -o Port=22` = server and port<br>**Result:** this one push goes over port 22, ignoring the port-443 block in `.ssh\config` |
 
 #### SSH options
 
-| Command | Option | Example command | What the option means in this example |
-|---|---|---|---|
-| `ssh` | `-T` | `ssh -T git@github.com` | `-T` = **no terminal** (test only), `git@github.com` = GitHub's SSH user and server<br>**Result:** GitHub replies `Hi ShivamPandit1213! You've successfully authenticated` and closes |
-| | `-p` | `ssh -T -p 443 git@ssh.github.com` | `-p 443` = **port** 443, `ssh.github.com` = GitHub's backup SSH server<br>**Result:** tests the login over port 443 |
-| | `-o` | `ssh -T -o HostName=github.com -o Port=22 git@github.com` | `-o` = **one setting**, `HostName=github.com` = server, `Port=22` = port<br>**Result:** tests port 22, overriding `.ssh\config` for this test only |
-| `ssh-keygen` | `-t` | `ssh-keygen -t ed25519` | `-t` = key **type**, `ed25519` = modern type GitHub recommends<br>**Result:** creates an ed25519 key pair |
-| | `-C` | `-C "your-github-email@example.com"` | `-C` = **comment** (label)<br>**Result:** your e-mail is stored in the key, so you recognise it on GitHub |
-| | `-f` | `-f "%USERPROFILE%\.ssh\id_ed25519"` | `-f` = **file**<br>**Result:** saves the private key as `id_ed25519` and the public key as `id_ed25519.pub` in your `.ssh` folder |
-| | `-N` | `-N ""` (PowerShell 5.1: `-N '""'`) | `-N` = new **passphrase**, `""` = empty<br>**Result:** no passphrase, so `git push` never asks for one |
+| Option | Example command | What the option means in this example |
+|---|---|---|
+| `-T` | `ssh -T git@github.com` | `-T` = **no terminal** (test only), `git@github.com` = GitHub's SSH user and server<br>**Result:** GitHub replies `Hi ShivamPandit1213! You've successfully authenticated` and closes |
+| `-p` | `ssh -T -p 443 git@ssh.github.com` | `-p 443` = **port** 443, `ssh.github.com` = GitHub's backup SSH server<br>**Result:** tests the login over port 443 |
+| `-o` | `ssh -T -o HostName=github.com -o Port=22 git@github.com` | `-o` = **one setting**, `HostName=github.com` = server, `Port=22` = port<br>**Result:** tests port 22, overriding `.ssh\config` for this test only |
+| `-t` | `ssh-keygen -t ed25519` | `-t` = key **type**, `ed25519` = modern type GitHub recommends<br>**Result:** creates an ed25519 key pair |
+| `-C` | `-C "your-github-email@example.com"` | `-C` = **comment** (label)<br>**Result:** your e-mail is stored in the key, so you recognise it on GitHub |
+| `-f` | `-f "%USERPROFILE%\.ssh\id_ed25519"` | `-f` = **file**<br>**Result:** saves the private key as `id_ed25519` and the public key as `id_ed25519.pub` in your `.ssh` folder |
+| `-N` | `-N ""` (PowerShell 5.1: `-N '""'`) | `-N` = new **passphrase**, `""` = empty<br>**Result:** no passphrase, so `git push` never asks for one |
 
 #### Command Prompt options (`/`) vs PowerShell options (`-`)
 
