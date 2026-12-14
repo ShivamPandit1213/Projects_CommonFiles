@@ -26,6 +26,13 @@
       - [Switching a remote from HTTPS to SSH](#switching-a-remote-from-https-to-ssh)
    - [7.3 Push a project](#73-push-a-project)
       - [Staging a single file](#staging-a-single-file--why-quote-the-filename)
+      - [Push methods: HTTPS, SSH and GitHub CLI](#push-methods-https-ssh-and-github-cli)
+         - [When to use HTTPS](#when-to-use-https)
+         - [When to use SSH](#when-to-use-ssh)
+         - [From commit to push over SSH](#from-commit-to-push-over-ssh)
+         - [Checks when an SSH push fails](#checks-when-an-ssh-push-fails)
+         - [When to use GitHub CLI](#when-to-use-github-cli)
+         - [How to push from now on](#how-to-push-from-now-on)
       - [Push commands and options](#push-commands-and-options)
 8. [Troubleshooting: Fixing a Hijacked Parent Remote](#8-troubleshooting-fixing-a-hijacked-parent-remote)
 9. [Undoing / Reverting Pushes](#9-undoing--reverting-pushes)
@@ -64,6 +71,8 @@
       - [Issue 10: commit a new file (already done)](#issue-10-commit-a-new-file-already-done)
       - [Issue 11: make CI run on launchbrowser (optional)](#issue-11-make-ci-run-on-launchbrowser-optional)
       - [Issue 12: find leftover names and unused code (optional)](#issue-12-find-leftover-names-and-unused-code-optional)
+      - [Issue 13: Bad owner or permissions on .ssh\config](#issue-13-bad-owner-or-permissions-on-sshconfig)
+      - [Issue 14: Connection reset on port 443 (SSH)](#issue-14-connection-reset-on-port-443-ssh)
 
 Every section below ends with a **⬆ Back to top** link.
 
@@ -269,7 +278,7 @@ Four parts, in the order you use them:
 |---|---|
 | [7.1 Create files](#71-create-files-of-different-types) | Empty or starter files of any type: `.ts`, `.js`, `.java`, `.xml`, `.json`, `.md`, `.env`, `.gitignore`, `Jenkinsfile`, `.bat`, folders |
 | [7.2 Branches and remotes](#72-branches-and-remotes) | Create, name, rename, switch, verify and count branches; link, check and change the GitHub URL; switch HTTPS → SSH |
-| [7.3 Push a project](#73-push-a-project) | Stage, commit, push (`-u`, `--force`, `--force-with-lease`, `--dry-run`, …), sync with GitHub |
+| [7.3 Push a project](#73-push-a-project) | Stage, commit, push methods (HTTPS, SSH, GitHub CLI), push options (`-u`, `--force`, `--force-with-lease`, `--dry-run`, …), sync with GitHub |
 
 All commands are for **Command Prompt** (`D:\...>`). Lines starting with `REM` are comments and can be pasted as-is. PowerShell versions are given where the command differs.
 
@@ -694,6 +703,418 @@ git add "src/main/java/com/paimana/pages/HomePage.java"
 ```
 
 Quotes are optional for simple filenames with no spaces, but using them every time removes the guesswork.
+
+#### Push methods: HTTPS, SSH and GitHub CLI
+
+Commands below are given for both windows:
+
+| | Command Prompt | PowerShell |
+|---|---|---|
+| Prompt looks like | `D:\Projects\...>` | `PS D:\Projects\...>` |
+| Comment lines start with | `REM` | `#` |
+| Your user folder | `%USERPROFILE%` (e.g. `C:\Users\shiva`) | `$HOME` |
+| Your user name | `%USERNAME%` | `$env:USERNAME` |
+| Open the SSH config | `notepad %USERPROFILE%\.ssh\config` | `notepad $HOME\.ssh\config` |
+| `git`, `ssh`, `gh`, `winget`, `icacls` | Typed the same way | Typed the same way |
+
+GitHub gives every repository three addresses: **Code** button → **Local** tab → **HTTPS** / **SSH** / **GitHub CLI**. For this project:
+
+| Method | What you copy from GitHub | Purpose |
+|---|---|---|
+| HTTPS | `https://github.com/ShivamPandit1213/Playwright_7Dec2026.git` | Push and pull. You sign in with your GitHub account (browser or token) |
+| SSH | `git@github.com:ShivamPandit1213/Playwright_7Dec2026.git` | Push and pull. An SSH key on your PC proves who you are; no sign-in |
+| GitHub CLI | `gh repo clone ShivamPandit1213/Playwright_7Dec2026` | Download (clone) the repo, sign in, open pull requests from the terminal. It is **not** a third way to push: `git push` still runs over HTTPS or SSH |
+
+##### Where each part of the address comes from
+
+| Part | Value here | Where to find it | Mandatory? |
+|---|---|---|---|
+| Owner | `ShivamPandit1213` | Your GitHub user name: top left of the repo page (`ShivamPandit1213 / Playwright_7Dec2026`) | 🔴 Mandatory |
+| Repository | `Playwright_7Dec2026` | The repo name next to the owner | 🔴 Mandatory |
+| `.git` at the end | `.git` | Added by GitHub in the HTTPS and SSH addresses | 🟢 Optional (Git works without it) |
+| Address type | `https://github.com/...` or `git@github.com:...` | **Code** → **Local** → **HTTPS** or **SSH** tab → copy button | 🔴 Mandatory (pick one) |
+| Branch | `launchbrowser` | On your PC: `git branch --show-current`. On GitHub: the branch dropdown (shows `master`, the default) or the **Branches** page | 🔴 Mandatory for the first push (`-u`) and for one-time pushes to a URL |
+| Remote name | `origin` | The short name your project uses for the address: `git remote -v` | 🔴 Mandatory (Git creates it with `git remote add origin <url>`) |
+
+Check what your project uses right now:
+
+**Command Prompt** (`D:\...>`):
+
+```bat
+REM Show the address origin points to: https://... = HTTPS, git@github.com:... = SSH
+git remote -v
+REM Show the branch you are on (this is the branch that gets pushed)
+git branch --show-current
+REM Show which GitHub branch it is linked to, e.g. [origin/launchbrowser]
+git branch -vv
+```
+
+**PowerShell** (`PS D:\...>`):
+
+```powershell
+# Show the address origin points to: https://... = HTTPS, git@github.com:... = SSH
+git remote -v
+# Show the branch you are on (this is the branch that gets pushed)
+git branch --show-current
+# Show which GitHub branch it is linked to, e.g. [origin/launchbrowser]
+git branch -vv
+```
+
+##### When to use HTTPS
+
+**Use it when:** you are on a new PC, on office or public Wi-Fi that blocks SSH, or you don't have an SSH key yet. It works on almost any network because it uses port 443, the same port as websites.
+
+| What you need | Mandatory? |
+|---|---|
+| The HTTPS address (from **Code** → **HTTPS**) | 🔴 Mandatory |
+| A GitHub sign-in. Git Credential Manager (installed with Git for Windows) opens the browser the first time and remembers you | 🔴 Mandatory |
+| A Personal Access Token instead of the browser (GitHub → **Settings** → **Developer settings** → **Personal access tokens**). Your GitHub **password does not work** for Git | 🟢 Optional (only if the browser sign-in doesn't appear) |
+
+**One-time push over HTTPS** (doesn't change your project's settings):
+
+**Command Prompt** (`D:\...>`):
+
+```bat
+REM 🔴 Push the launchbrowser branch to this address, this time only.
+REM origin keeps its old address; the first time a browser window asks you to sign in
+git push https://github.com/ShivamPandit1213/Playwright_7Dec2026.git launchbrowser
+```
+
+**PowerShell** (`PS D:\...>`):
+
+```powershell
+# 🔴 Push the launchbrowser branch to this address, this time only.
+# origin keeps its old address; the first time a browser window asks you to sign in
+git push https://github.com/ShivamPandit1213/Playwright_7Dec2026.git launchbrowser
+```
+
+**Always use HTTPS** (change the project's address permanently):
+
+**Command Prompt** (`D:\...>`):
+
+```bat
+REM 🔴 Point origin at the HTTPS address
+git remote set-url origin https://github.com/ShivamPandit1213/Playwright_7Dec2026.git
+REM 🟢 Check: both lines should start with https://
+git remote -v
+REM 🔴 Push as usual from now on
+git push
+```
+
+**PowerShell** (`PS D:\...>`):
+
+```powershell
+# 🔴 Point origin at the HTTPS address
+git remote set-url origin https://github.com/ShivamPandit1213/Playwright_7Dec2026.git
+# 🟢 Check: both lines should start with https://
+git remote -v
+# 🔴 Push as usual from now on
+git push
+```
+
+##### When to use SSH
+
+**Use it when:** you push often from your own PC and don't want sign-in prompts. Needs an SSH key once; after that there is nothing to type. Some networks block SSH port 22; see the port options below.
+
+| What you need | Mandatory? |
+|---|---|
+| The SSH address (from **Code** → **SSH**) | 🔴 Mandatory |
+| An SSH key on your PC: `id_ed25519` (private) and `id_ed25519.pub` (public) in `%USERPROFILE%\.ssh` (Command Prompt) = `$HOME\.ssh` (PowerShell) | 🔴 Mandatory |
+| The `.pub` key added on GitHub: **Settings** → **SSH and GPG keys** → **New SSH key** | 🔴 Mandatory |
+| `%USERPROFILE%\.ssh\config` (Command Prompt) = `$HOME\.ssh\config` (PowerShell) that sends SSH over port 443 | 🟢 Optional (only if port 22 is blocked on your network) |
+
+Create the key and add it to GitHub (once per PC): [Switching a remote from HTTPS to SSH](#switching-a-remote-from-https-to-ssh).
+
+**Always use SSH**:
+
+**Command Prompt** (`D:\...>`):
+
+```bat
+REM 🔴 Point origin at the SSH address
+git remote set-url origin git@github.com:ShivamPandit1213/Playwright_7Dec2026.git
+REM 🟢 Check: both lines should start with git@github.com:
+git remote -v
+REM 🟢 Test the login: "Hi ShivamPandit1213! You've successfully authenticated"
+ssh -T git@github.com
+REM 🔴 Push as usual
+git push
+```
+
+**PowerShell** (`PS D:\...>`):
+
+```powershell
+# 🔴 Point origin at the SSH address
+git remote set-url origin git@github.com:ShivamPandit1213/Playwright_7Dec2026.git
+# 🟢 Check: both lines should start with git@github.com:
+git remote -v
+# 🟢 Test the login: "Hi ShivamPandit1213! You've successfully authenticated"
+ssh -T git@github.com
+# 🔴 Push as usual
+git push
+```
+
+**SSH port 22 vs port 443.** SSH always connects through a port, and GitHub accepts it on two. Your SSH key and login are the same on both; only the network route changes. Which one works depends on the network you are on.
+
+| Port | Address | When to use |
+|---|---|---|
+| 22 | `github.com` | The standard SSH port. Works on most networks; used when the port-443 block in `.ssh\config` is commented out (your current setup) |
+| 443 | `ssh.github.com` | GitHub's backup, for networks that block port 22. Port 443 is normally used for websites, so it's rarely blocked; some networks (yours) still block SSH on it |
+
+**Choose the port with `.ssh\config`** (🟢 Optional: only needed for port 443). The file is `%USERPROFILE%\.ssh\config` in Command Prompt and `$HOME\.ssh\config` in PowerShell:
+
+**Command Prompt** (`D:\...>`):
+
+```bat
+REM Open the SSH config in Notepad
+notepad %USERPROFILE%\.ssh\config
+```
+
+**PowerShell** (`PS D:\...>`):
+
+```powershell
+# Open the SSH config in Notepad
+notepad $HOME\.ssh\config
+```
+
+In the file, a `#` at the start of a line turns it off:
+
+```text
+# Port 443 OFF (commented out) → SSH uses github.com on port 22
+# Host github.com
+#     HostName ssh.github.com
+#     Port 443
+#     User git
+```
+
+Remove the four `#` in front of `Host`, `HostName`, `Port` and `User` to switch port 443 back on. Save; the next `git push` uses it.
+
+**One push over port 22 while the port-443 block is ON** (doesn't edit the file):
+
+**Command Prompt** (`D:\...>`):
+
+```bat
+REM 🟢 One push over normal SSH port 22, ignoring the port-443 config for this command only.
+REM -c = a setting for this one command; core.sshCommand = the ssh command Git runs;
+REM HostName=github.com and Port=22 replace the values from the config file
+git -c core.sshCommand="ssh -o HostName=github.com -o Port=22" push
+```
+
+**PowerShell** (`PS D:\...>`):
+
+```powershell
+# 🟢 One push over normal SSH port 22, ignoring the port-443 config for this command only.
+# -c = a setting for this one command; core.sshCommand = the ssh command Git runs;
+# HostName=github.com and Port=22 replace the values from the config file
+git -c core.sshCommand="ssh -o HostName=github.com -o Port=22" push
+```
+
+##### From commit to push over SSH
+
+```text
+1. Edit files in VS Code (save)
+        │
+        ▼
+2. git status
+   See which files changed
+        │
+        ▼
+3. git add <file>        (or: git add .  for everything)
+   Put the changes in the "staging area": the list of what goes into the commit
+        │
+        ▼
+4. git commit -m "message"
+   Save a snapshot in your LOCAL repository (on your laptop only)
+   → git status now says: "ahead of 'origin/launchbrowser' by 1 commit"
+        │
+        ▼
+5. git push
+   │
+   ├─ 5.1 Git looks up the remote "origin"
+   │      git@github.com:ShivamPandit1213/Playwright_7Dec2026.git
+   │      "git@" = use SSH
+   │
+   ├─ 5.2 SSH reads C:\Users\shiva\.ssh\config
+   │      Port-443 block commented out → connect to github.com on port 22
+   │      Port-443 block active        → connect to ssh.github.com on port 443
+   │      File readable by another account → "Bad owner or permissions"  ✘ stops here
+   │
+   ├─ 5.3 Network connection
+   │      Port blocked → "Connection timed out" / "Connection reset"  ✘ stops here
+   │
+   ├─ 5.4 SSH login with your key
+   │      Your laptop proves who you are with the private key ~/.ssh/id_ed25519
+   │      GitHub checks it against the public key saved in your GitHub account
+   │      Key wrong / not on GitHub → "Permission denied (publickey)"  ✘
+   │
+   ├─ 5.5 Git sends the new commits
+   │      Only the commits GitHub doesn't have yet
+   │      GitHub has commits you don't → "rejected (fetch first)"  ✘ pull first
+   │
+   └─ 5.6 GitHub updates the branch
+          "573331f..2089734  launchbrowser -> launchbrowser"  ✔
+        │
+        ▼
+6. git status -sb
+   "## launchbrowser...origin/launchbrowser"  (no "ahead") = laptop and GitHub match
+```
+
+The same steps as commands, with what is mandatory:
+
+**Command Prompt** (`D:\...>`):
+
+```bat
+REM 🟢 See which files changed
+git status
+REM 🔴 Stage the changes (one file, or "git add ." for everything)
+git add playwright.config.ts
+REM 🔴 Save a snapshot in your LOCAL repository
+git commit -m "message"
+REM 🔴 Upload the new commits to GitHub over SSH
+git push
+REM 🟢 Check: no "ahead" after origin/launchbrowser = laptop and GitHub match
+git status -sb
+```
+
+**PowerShell** (`PS D:\...>`):
+
+```powershell
+# 🟢 See which files changed
+git status
+# 🔴 Stage the changes (one file, or "git add ." for everything)
+git add playwright.config.ts
+# 🔴 Save a snapshot in your LOCAL repository
+git commit -m "message"
+# 🔴 Upload the new commits to GitHub over SSH
+git push
+# 🟢 Check: no "ahead" after origin/launchbrowser = laptop and GitHub match
+git status -sb
+```
+
+##### Checks when an SSH push fails
+
+Run them top to bottom; the first one without the good answer is the problem.
+
+| # | Step | Command (same in Command Prompt and PowerShell unless two are shown) | Good answer | If not |
+|---|---|---|---|---|
+| 1 | Is the remote SSH? | `git remote -v` | `git@github.com:...` | `git remote set-url origin git@github.com:ShivamPandit1213/Playwright_7Dec2026.git` |
+| 2 | Is the config file allowed? | Command Prompt: `icacls "%USERPROFILE%\.ssh\config"`<br>PowerShell: `icacls "$HOME\.ssh\config"` | Only `SHIVAM\shiva:(F)` (SYSTEM / Administrators also OK) | [Issue 13](#issue-13-bad-owner-or-permissions-on-sshconfig) |
+| 3 | Does SSH reach GitHub (current config)? | `ssh -T git@github.com` | `Hi ShivamPandit1213! You've successfully authenticated…` | Steps 4 and 5 |
+| 4 | Test port 22 | `ssh -T -o HostName=github.com -o Port=22 git@github.com` | Same "Hi …" message | Port 22 blocked on this network |
+| 5 | Test port 443 | `ssh -T -p 443 git@ssh.github.com` | Same "Hi …" message | Port 443 SSH blocked on this network |
+
+Whichever port test answers "Hi …" is the one to use on that network (turn the port-443 block in `.ssh\config` off or on to match). If neither works, push over HTTPS, which uses the normal website connection:
+
+**Command Prompt** (`D:\...>`):
+
+```bat
+REM 🔴 One push over HTTPS (browser sign-in the first time)
+git push https://github.com/ShivamPandit1213/Playwright_7Dec2026.git launchbrowser
+```
+
+**PowerShell** (`PS D:\...>`):
+
+```powershell
+# 🔴 One push over HTTPS (browser sign-in the first time)
+git push https://github.com/ShivamPandit1213/Playwright_7Dec2026.git launchbrowser
+```
+
+##### When to use GitHub CLI
+
+**Use it when:** you want to get the repository onto a new PC in one step, sign in from the terminal, or work with pull requests (for example the **Compare & pull request** banner on GitHub) without opening the browser. It doesn't push by itself: after cloning, you still run `git push`.
+
+| What you need | Mandatory? |
+|---|---|
+| GitHub CLI installed (`gh --version` prints a version) | 🔴 Mandatory |
+| Signed in: `gh auth login` (choose **GitHub.com**, then **HTTPS** or **SSH**, then **Login with a web browser**) | 🔴 Mandatory |
+| The `owner/repo` name (from **Code** → **GitHub CLI**) | 🔴 Mandatory for `gh repo clone` |
+
+**Command Prompt** (`D:\...>`):
+
+```bat
+REM 🔴 Install GitHub CLI (once per PC). Close and reopen the window afterwards
+winget install --id GitHub.cli
+REM 🔴 Sign in. The protocol you pick here (HTTPS or SSH) is what git push will use for cloned repos
+gh auth login
+REM 🟢 Check you are signed in and which protocol is set
+gh auth status
+REM 🟢 Download the repo into a new folder Playwright_7Dec2026 (only on a PC that doesn't have it yet)
+gh repo clone ShivamPandit1213/Playwright_7Dec2026
+REM Go into it, then work and push as usual
+cd Playwright_7Dec2026
+git push
+REM 🟢 Open a pull request for the current branch (asks for title and target branch)
+gh pr create
+```
+
+**PowerShell** (`PS D:\...>`):
+
+```powershell
+# 🔴 Install GitHub CLI (once per PC). Close and reopen the window afterwards
+winget install --id GitHub.cli
+# 🔴 Sign in. The protocol you pick here (HTTPS or SSH) is what git push will use for cloned repos
+gh auth login
+# 🟢 Check you are signed in and which protocol is set
+gh auth status
+# 🟢 Download the repo into a new folder Playwright_7Dec2026 (only on a PC that doesn't have it yet)
+gh repo clone ShivamPandit1213/Playwright_7Dec2026
+# Go into it, then work and push as usual
+cd Playwright_7Dec2026
+git push
+# 🟢 Open a pull request for the current branch (asks for title and target branch)
+gh pr create
+```
+
+##### How to push from now on
+
+1. 🔴 **First try a plain push.** It uses whatever `origin` and your SSH config are set to:
+
+   **Command Prompt** (`D:\...>`):
+
+   ```bat
+   REM Push the current branch to its linked GitHub branch
+   git push
+   ```
+
+   **PowerShell** (`PS D:\...>`):
+
+   ```powershell
+   # Push the current branch to its linked GitHub branch
+   git push
+   ```
+
+2. **If it times out**, use whichever of these works on that network (🟢 pick one):
+
+   | Network | Command (type it the same way in Command Prompt and PowerShell) | Changes your settings? |
+   |---|---|---|
+   | Port 22 open, port 443 SSH blocked | `git -c core.sshCommand="ssh -o HostName=github.com -o Port=22" push` | No, this push only |
+   | SSH blocked completely | `git push https://github.com/ShivamPandit1213/Playwright_7Dec2026.git launchbrowser` | No, this push only. Browser sign-in the first time |
+
+3. 🟢 **If one way keeps working on that network**, make it permanent with `git remote set-url origin <address>` (HTTPS or SSH above), so plain `git push` works again.
+
+4. 🟢 **Check it arrived:**
+
+   **Command Prompt** (`D:\...>`):
+
+   ```bat
+   REM Should say "Your branch is up to date with 'origin/launchbrowser'"
+   git status
+   ```
+
+   **PowerShell** (`PS D:\...>`):
+
+   ```powershell
+   # Should say "Your branch is up to date with 'origin/launchbrowser'"
+   git status
+   ```
+
+   On GitHub: **Branches** page → `launchbrowser` shows "Updated just now".
+
+| Method | Port | Sign-in | Best for |
+|---|---|---|---|
+| HTTPS | 443 | Browser / token (remembered by Git Credential Manager) | Any network; first push on a new PC |
+| SSH (port 22) | 22 | SSH key, nothing to type | Networks where port 22 is open (your current setup) |
+| SSH (port 443) | 443 | SSH key, nothing to type | Networks that block port 22 (port-443 block in `.ssh\config` switched on) |
+| GitHub CLI | uses HTTPS or SSH | `gh auth login` once | Cloning, signing in, pull requests |
 
 #### Push commands and options
 
@@ -1623,9 +2044,14 @@ Commands are for **Command Prompt** (`REM` comments) and **PowerShell** (`#` com
 | No remote linked yet | `git remote add origin <url>` | 🔴 Mandatory | `fatal: 'origin' does not appear to be a git repository` | [7.2](#remote-commands) |
 | Wrong URL, wrong account, or repo not created | Check `git remote -v`; create the repo on GitHub; fix with `git remote set-url origin <url>` | 🔴 Mandatory | `remote: Repository not found` | [2](#2-creating-a-new-github-repository) |
 | SSH key missing or not added to GitHub | `ssh-keygen ...` → add `.pub` on GitHub → `ssh -T git@github.com` | 🔴 Mandatory | `Permission denied (publickey)` | [7.2](#switching-a-remote-from-https-to-ssh) |
-| Network blocks HTTPS to GitHub | Switch to SSH: `git remote set-url origin git@github.com:<owner>/<repo>.git` | 🔴 Mandatory | `Failed to connect to github.com port 443` / `Connection was reset` (HTTPS) | [7.2](#switching-a-remote-from-https-to-ssh) |
-| Network blocks SSH port 22 | `%USERPROFILE%\.ssh\config` with `HostName ssh.github.com` / `Port 443`, or `ssh://git@ssh.github.com:443/<owner>/<repo>.git` | 🔴 Mandatory | `ssh: connect to host github.com port 22: Connection timed out` | [7.2](#switching-a-remote-from-https-to-ssh), [Issues 6–7](#issues-67-ssh-port-22-blocked--use-port-443) |
+| Network blocks HTTPS to GitHub | Switch to SSH: `git remote set-url origin git@github.com:<owner>/<repo>.git` | 🔴 Mandatory | `Failed to connect to github.com port 443` / `Connection was reset` (HTTPS) | [7.2](#switching-a-remote-from-https-to-ssh), [When to use SSH](#when-to-use-ssh) |
+| Network blocks SSH port 22 | `%USERPROFILE%\.ssh\config` with `HostName ssh.github.com` / `Port 443`, or `ssh://git@ssh.github.com:443/<owner>/<repo>.git` | 🔴 Mandatory | `ssh: connect to host github.com port 22: Connection timed out` | [7.2](#switching-a-remote-from-https-to-ssh), [Issues 6–7](#issues-67-ssh-port-22-blocked--use-port-443), [How to push from now on](#how-to-push-from-now-on) |
+| Your network blocks SSH over port 443 (`ssh.github.com`), which your `.ssh\config` uses | One push over port 22: `git -c core.sshCommand="ssh -o HostName=github.com -o Port=22" push`; or over HTTPS: `git push https://github.com/ShivamPandit1213/Playwright_7Dec2026.git launchbrowser` | 🔴 Mandatory (pick one) | `git push` times out / `ssh: connect to host ssh.github.com port 443: Connection timed out` | [How to push from now on](#how-to-push-from-now-on) |
+| The network cuts SSH to GitHub on port 443 (HTTPS on the same port still works) | Test `ssh -T -o HostName=github.com -o Port=22 git@github.com`; if that also fails, switch to HTTPS: `git remote set-url origin https://github.com/<owner>/<repo>.git` → `git push` | 🔴 Mandatory (pick one) | `Connection reset by 20.207.73.83 port 443` / `fatal: Could not read from remote repository` | [Issue 14](#issue-14-connection-reset-on-port-443-ssh) |
 | Brief network hiccup during the SSH handshake | Press Ctrl+C and run `ssh -T git@github.com` / `git push` again | 🔴 Mandatory (retry) | SSH login hangs once right after adding the port-443 config | [Issues 6–7](#issues-67-ssh-port-22-blocked--use-port-443) |
+| GitHub CLI not installed, or the window was opened before installing it | `winget install --id GitHub.cli`, close and reopen the window, then `gh auth login` | 🔴 Mandatory (only if you use GitHub CLI) | `'gh' is not recognized as an internal or external command` | [When to use GitHub CLI](#when-to-use-github-cli) |
+| HTTPS push asked for a password and your GitHub password was refused | Sign in through the browser window, or use a Personal Access Token as the password | 🔴 Mandatory | `remote: Support for password authentication was removed` | [When to use HTTPS](#when-to-use-https) |
+| `.ssh\config` (or the key) can be read by another account, e.g. a deleted `UNKNOWN` account. Windows' own `ssh.exe` refuses it (Git's `ssh.exe` doesn't check) | `icacls "%USERPROFILE%\.ssh\config" /setowner "%USERNAME%"` → `/grant:r "%USERNAME%:F"` → `/inheritance:r` → `/remove "*<SID>"` | 🔴 Mandatory | `Bad permissions. Try removing permissions for user: UNKNOWN\\UNKNOWN (S-1-5-21-...)` / `Bad owner or permissions on C:\\Users\\<you>/.ssh/config` | [Issue 13](#issue-13-bad-owner-or-permissions-on-sshconfig) |
 | GitHub's key not yet in `known_hosts` | Run `ssh -T git@github.com` once and type `yes` | 🔴 Mandatory | `Host key verification failed` | — |
 | Git name/e-mail not set | `git config user.name "Your Name"` and `git config user.email "you@example.com"` (add `--global` for all repos) | 🔴 Mandatory | `Author identity unknown` / `Please tell me who you are` | — |
 | No changes since the last commit | Nothing to do; just `git push` if commits are waiting | ⚪ Nothing to do | `nothing to commit, working tree clean` | — |
@@ -1978,5 +2404,90 @@ git add .
 git commit -m "Clean up comments and unused config"
 git push
 ```
+
+
+#### Issue 13: Bad owner or permissions on `.ssh\config`
+
+```text
+Bad permissions. Try removing permissions for user: UNKNOWN\\UNKNOWN (S-1-5-21-4035315360-2231493544-1683330682-1003) on file C:/Users/shiva/.ssh/config.
+Bad owner or permissions on C:\\Users\\shiva/.ssh/config
+```
+
+**Cause:** the file's permissions still list an account that no longer exists. `ssh` typed in a shell is Windows' own OpenSSH, which refuses a config that any other account can access. `git push` uses Git's own `ssh.exe`, which doesn't check this, so the error shows only with `ssh -T`.
+
+**Step 1 (🔴 Mandatory): make yourself the owner and give only your account access, in this order.** Each line must print `Successfully processed 1 files; Failed processing 0 files`.
+
+```bat
+REM Command Prompt
+REM 0. Make YOUR account the owner ("Bad owner" = the owner may be the deleted account)
+icacls "%USERPROFILE%\.ssh\config" /setowner "%USERNAME%"
+REM 1. Give your own account full control (F), replacing any old entry for you (/grant:r)
+icacls "%USERPROFILE%\.ssh\config" /grant:r "%USERNAME%:F"
+REM 2. Stop inheriting permissions from the .ssh folder and drop the inherited ones
+icacls "%USERPROFILE%\.ssh\config" /inheritance:r
+REM 3. Remove the deleted account; * = "this is a SID, not a name" (use the SID from YOUR message)
+icacls "%USERPROFILE%\.ssh\config" /remove "*S-1-5-21-4035315360-2231493544-1683330682-1003"
+```
+
+```powershell
+# PowerShell
+# 0. Make YOUR account the owner ("Bad owner" = the owner may be the deleted account)
+icacls "$HOME\.ssh\config" /setowner "$env:USERNAME"
+# 1. Give your own account full control; ${env:USERNAME} = your Windows user name
+icacls "$HOME\.ssh\config" /grant:r "${env:USERNAME}:F"
+# 2. Stop inheriting permissions from the .ssh folder
+icacls "$HOME\.ssh\config" /inheritance:r
+# 3. Remove the deleted account by its SID (use the SID from YOUR message)
+icacls "$HOME\.ssh\config" /remove "*S-1-5-21-4035315360-2231493544-1683330682-1003"
+```
+
+**Step 2 (🟢 Optional): check**
+
+```bat
+REM Only your user should be listed (SYSTEM / Administrators are also OK); same in both shells
+icacls "%USERPROFILE%\.ssh\config"
+REM Test the login again
+ssh -T git@github.com
+```
+
+PowerShell: use `icacls "$HOME\.ssh\config"` for the first line.
+
+🟢 Optional: if `ssh -T` then reports `UNPROTECTED PRIVATE KEY FILE`, run Step 1 on `id_ed25519` instead of `config`.
+
+
+#### Issue 14: Connection reset on port 443 (SSH)
+
+```text
+Connection reset by 20.207.73.83 port 443
+fatal: Could not read from remote repository.
+```
+
+**Cause:** `.ssh\config` sends SSH to GitHub over port 443, and this network cuts that connection. HTTPS uses the same port but is a different protocol, so `git push https://...` still works (it printed `Everything up-to-date`).
+
+**Step 1 (🟢 Optional): is anything waiting to be pushed?**
+
+```bat
+REM No "ahead N" after [origin/launchbrowser] = nothing to push (same in both shells)
+git branch -vv
+```
+
+**Step 2 (🔴 Mandatory): find a way that works on this network** (same in both shells)
+
+```bat
+REM Test SSH over port 443 (uses your config): "Hi ShivamPandit1213!..." = works
+ssh -T git@github.com
+REM Test SSH over port 22, ignoring the config for this test only
+ssh -T -o HostName=github.com -o Port=22 git@github.com
+```
+
+**Step 3 (🔴 Mandatory): push with the way that worked**
+
+| Test result | Push with |
+|---|---|
+| Port 443 works | `git push` |
+| Only port 22 works | `git -c core.sshCommand="ssh -o HostName=github.com -o Port=22" push` |
+| Both reset | `git remote set-url origin https://github.com/ShivamPandit1213/Playwright_7Dec2026.git` → `git push` (browser sign-in the first time) |
+
+Back to SSH later (on a network where it works): `git remote set-url origin git@github.com:ShivamPandit1213/Playwright_7Dec2026.git`.
 
 [⬆ Back to top](#table-of-contents)
