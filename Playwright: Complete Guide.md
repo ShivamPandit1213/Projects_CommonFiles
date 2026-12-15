@@ -38,7 +38,15 @@ Click any line to jump to it.
     - [1.6 Health check script](#16-health-check-script)
     - [1.7 UAT portal: Basic Auth and the .env file](#17-uat-portal-basic-auth-and-the-env-file)
 - [Part 2: Command reference](#part-2-command-reference)
-    - [2.1 Run](#21-run)
+    - [2.1 Execution commands](#21-execution-commands)
+        - [Quick matrix](#quick-matrix)
+        - [A. All tests in all files](#a-all-tests-in-all-files)
+        - [B. Single file, multiple files, folders](#b-single-file-multiple-files-folders)
+        - [C. Single test, multiple tests](#c-single-test-multiple-tests)
+        - [D. Choose browsers](#d-choose-browsers)
+        - [E. Combine: what + which tests + browsers + how](#e-combine-what--which-tests--browsers--how)
+        - [F. Re-run and focus](#f-re-run-and-focus)
+        - [Run options reference](#run-options-reference)
     - [2.2 Headless or headed, and window size](#22-headless-or-headed-and-window-size)
         - [Headless or headed](#headless-or-headed)
         - [Why maximizing fails on Jenkins, and the 1920×1080 fallback](#why-maximizing-fails-on-jenkins-and-the-19201080-fallback)
@@ -157,7 +165,7 @@ Click any line to jump to it.
 | 6 | UAT portal only: Basic Auth login in `.env` | Mandatory for `iigdev.uatnegd.online` | [1.7](#17-uat-portal-basic-auth-and-the-env-file) |
 | 7 | Run the health check | Optional, recommended | [1.6](#16-health-check-script) |
 | 8 | See which tests would run: `npx playwright test --list` | Optional | [2.4](#24-filter-run-less) |
-| 9 | Run the smoke tests on one browser | Mandatory | [2.1](#21-run) |
+| 9 | Run the smoke tests on one browser | Mandatory | [2.1](#21-execution-commands) |
 | 10 | Open the report | Optional; mandatory when a test fails | [2.8](#28-reports-snapshots-and-ci-style-runs) |
 | 11 | Something failed: follow the diagnosis order | When needed | [3.1](#31-diagnosis-order) |
 | 12 | Commit and push your changes | Mandatory when you changed tests | [2.10](#210-git-and-ci) |
@@ -723,7 +731,240 @@ Recording on this portal (codegen) needs the credentials too, in a different way
 
 ## Part 2: Command reference
 
-### 2.1 Run
+### 2.1 Execution commands
+
+Every run is one command built from up to three parts, in any combination:
+
+`npx playwright test` **[what: files, folders, lines]** **[which tests: -g title or tag]** **[which browsers: --project]** **[how: --headed, --workers …]**
+
+| Mandatory / Optional | Before you run |
+| --- | --- |
+| Mandatory | Be in the project folder ([1.3](#13-check-you-are-in-the-right-folder)); otherwise you get `No tests found` or "second time" errors. |
+| Mandatory (UAT portal) | Basic Auth login in `.env` ([1.7](#17-uat-portal-basic-auth-and-the-env-file)). |
+| Optional, recommended | Add `--list` to any command below to see which tests it **would** run, without running them. |
+
+The examples use PaimanaLogIn_Dev_FullScreen: files `tests/ui/home.spec.js`, `tests/ui/login/login.spec.js`, `tests/api/home.api.spec.js`; projects `chromium`, `firefox`, `webkit` (browsers) and `api` (no browser); tags `@smoke`, `@sanity`, `@regression`. Replace them with your own names; `npx playwright test --list` shows them. The commands are identical in PowerShell and Command Prompt; only the comment lines differ.
+
+#### Quick matrix
+
+| What to run | One browser | Several browsers | All browsers (every project in the config) |
+| --- | --- | --- | --- |
+| **All tests, all files** | `npx playwright test --project=chromium` | `npx playwright test --project=chromium --project=firefox` | `npx playwright test` |
+| **One file** | `npx playwright test tests/ui/home.spec.js --project=chromium` | `npx playwright test tests/ui/home.spec.js --project=chromium --project=webkit` | `npx playwright test tests/ui/home.spec.js` |
+| **Several files** | `npx playwright test tests/ui/home.spec.js tests/ui/login/login.spec.js --project=chromium` | add more `--project=` flags | `npx playwright test tests/ui/home.spec.js tests/ui/login/login.spec.js` |
+| **One folder** | `npx playwright test tests/ui/login --project=chromium` | add more `--project=` flags | `npx playwright test tests/ui/login` |
+| **One test (by line)** | `npx playwright test tests/ui/home.spec.js:18 --project=chromium` | add more `--project=` flags | `npx playwright test tests/ui/home.spec.js:18` |
+| **One test (by title)** | `npx playwright test -g "MoSPI Admin can log in" --project=chromium` | add more `--project=` flags | `npx playwright test -g "MoSPI Admin can log in"` |
+| **Several tests (by title)** | `npx playwright test -g "MoSPI Admin\|CPSE Nodal" --project=chromium` | add more `--project=` flags | `npx playwright test -g "MoSPI Admin\|CPSE Nodal"` |
+| **By tag** | `npx playwright test --grep @smoke --project=chromium` | add more `--project=` flags | `npx playwright test --grep @smoke` |
+
+In the table, `\|` is how a table shows `|`; type a plain `|` in the terminal.
+
+#### A. All tests in all files
+
+```powershell
+# Every test in every file, on every project (browser) in the config
+npx playwright test
+# Same, but show the browser windows
+npx playwright test --headed
+# Same, one test at a time (slow PC, or tests that share data)
+npx playwright test --workers=1
+```
+
+```bat
+REM Every test in every file, on every project (browser) in the config
+npx playwright test
+REM Same, but show the browser windows
+npx playwright test --headed
+REM Same, one test at a time (slow PC, or tests that share data)
+npx playwright test --workers=1
+```
+
+#### B. Single file, multiple files, folders
+
+File and folder arguments are matched as text (in fact regular expressions) against each test file's path, so a part of a name is enough.
+
+```powershell
+# One file
+npx playwright test tests/ui/home.spec.js
+# Several files: list them with spaces in between
+npx playwright test tests/ui/home.spec.js tests/ui/login/login.spec.js
+# Every file in one folder (and its sub-folders)
+npx playwright test tests/ui/login
+# Several folders
+npx playwright test tests/ui tests/api
+# Every file whose path contains "home" (here: tests/ui/home.spec.js and tests/api/home.api.spec.js)
+npx playwright test home
+# Every file whose path contains "home" OR "login"
+npx playwright test home login
+```
+
+```bat
+REM One file
+npx playwright test tests/ui/home.spec.js
+REM Several files: list them with spaces in between
+npx playwright test tests/ui/home.spec.js tests/ui/login/login.spec.js
+REM Every file in one folder (and its sub-folders)
+npx playwright test tests/ui/login
+REM Several folders
+npx playwright test tests/ui tests/api
+REM Every file whose path contains "home" (here: tests/ui/home.spec.js and tests/api/home.api.spec.js)
+npx playwright test home
+REM Every file whose path contains "home" OR "login"
+npx playwright test home login
+```
+
+#### C. Single test, multiple tests
+
+| Way | Best for | Note |
+| --- | --- | --- |
+| `file:line` | One exact test | The line where `test(...)` starts (shown in error output, e.g. `home.spec.js:18:3`). A loop that creates several tests from one line runs **all** of them; use the title instead. |
+| `-g "title"` (`--grep`) | One or several tests by name, including one case from a loop | Part of the title, not case-sensitive. A regular expression: `\|` means OR. |
+| `--grep @tag` | A group of tests | Matches tags (`{ tag: '@smoke' }`) and title text. |
+| `--grep-invert` | Everything except | Excludes matching tests. |
+| `test.only(...)` in the code | Quick focus while writing | Temporary; remove before committing (CI fails on it). |
+
+```powershell
+# One test, by the line number where its test(...) starts
+npx playwright test tests/ui/home.spec.js:18
+# Two tests in the same file, by line numbers
+npx playwright test tests/ui/home.spec.js:18 tests/ui/home.spec.js:28
+# One test, by part of its title
+npx playwright test -g "loads with the PAIMANA title"
+# One case from a loop (all roles come from login.spec.js:12), by title
+npx playwright test tests/ui/login/login.spec.js -g "MoSPI Admin can log in"
+# Several tests by title: | means OR
+npx playwright test -g "MoSPI Admin|CPSE Nodal|Sub-Admin"
+# All tests with one tag
+npx playwright test --grep @smoke
+# Tests with either tag (OR)
+npx playwright test --grep "@smoke|@sanity"
+# Tests with both tags (AND)
+npx playwright test --grep "(?=.*@smoke)(?=.*@regression)"
+# Everything except one tag
+npx playwright test --grep-invert @regression
+# A tag, but leave out one test by title
+npx playwright test --grep @smoke --grep-invert "Sub-Admin"
+```
+
+```bat
+REM One test, by the line number where its test(...) starts
+npx playwright test tests/ui/home.spec.js:18
+REM Two tests in the same file, by line numbers
+npx playwright test tests/ui/home.spec.js:18 tests/ui/home.spec.js:28
+REM One test, by part of its title
+npx playwright test -g "loads with the PAIMANA title"
+REM One case from a loop (all roles come from login.spec.js:12), by title
+npx playwright test tests/ui/login/login.spec.js -g "MoSPI Admin can log in"
+REM Several tests by title: | means OR (keep the quotes, or Command Prompt treats | as a pipe)
+npx playwright test -g "MoSPI Admin|CPSE Nodal|Sub-Admin"
+REM All tests with one tag
+npx playwright test --grep @smoke
+REM Tests with either tag (OR)
+npx playwright test --grep "@smoke|@sanity"
+REM Tests with both tags (AND)
+npx playwright test --grep "(?=.*@smoke)(?=.*@regression)"
+REM Everything except one tag
+npx playwright test --grep-invert @regression
+REM A tag, but leave out one test by title
+npx playwright test --grep @smoke --grep-invert "Sub-Admin"
+```
+
+#### D. Choose browsers
+
+Each browser is a **project** in `playwright.config`; `--project` picks them by name. Without `--project`, every project runs, so one test runs once per browser (3 times with chromium, firefox and webkit). Projects run in parallel unless `--workers=1`.
+
+```powershell
+# One browser
+npx playwright test --project=chromium
+# Two browsers
+npx playwright test --project=chromium --project=firefox
+# All three browser projects, but not the api project
+npx playwright test --project=chromium --project=firefox --project=webkit
+# Only the API tests (the api project opens no browser)
+npx playwright test --project=api
+# Real Google Chrome / Microsoft Edge: only if the config has these projects (channel 'chrome' / 'msedge'); quote names with spaces
+npx playwright test --project="Google Chrome" --project="Microsoft Edge"
+# All projects, one test at a time, so the browsers run one after another
+npx playwright test --workers=1
+```
+
+```bat
+REM One browser
+npx playwright test --project=chromium
+REM Two browsers
+npx playwright test --project=chromium --project=firefox
+REM All three browser projects, but not the api project
+npx playwright test --project=chromium --project=firefox --project=webkit
+REM Only the API tests (the api project opens no browser)
+npx playwright test --project=api
+REM Real Google Chrome / Microsoft Edge: only if the config has these projects (channel 'chrome' / 'msedge'); quote names with spaces
+npx playwright test --project="Google Chrome" --project="Microsoft Edge"
+REM All projects, one test at a time, so the browsers run one after another
+npx playwright test --workers=1
+```
+
+To add Chrome and Edge, put two projects in the config's `projects` list: `{ name: 'Google Chrome', use: { ...devices['Desktop Chrome'], channel: 'chrome' } }` and `{ name: 'Microsoft Edge', use: { ...devices['Desktop Edge'], channel: 'msedge' } }`, then install them once with `npx playwright install chrome` and `npx playwright install msedge` ([1.5 D](#d-install-commands-which-one-when)).
+
+#### E. Combine: what + which tests + browsers + how
+
+```powershell
+# One test by title, Chromium only, browser visible
+npx playwright test tests/ui/login/login.spec.js -g "MoSPI Admin can log in" --project=chromium --headed
+# Smoke tests on Chromium and Firefox, 2 at a time
+npx playwright test --grep @smoke --project=chromium --project=firefox --workers=2
+# One folder, all browsers, stop at the first failure
+npx playwright test tests/ui/login -x
+# One test, step by step in the Inspector, Chromium only
+npx playwright test tests/ui/home.spec.js:18 --project=chromium --debug
+# Preview: which tests would the smoke + Chromium run pick? (runs nothing)
+npx playwright test --grep @smoke --project=chromium --list
+```
+
+```bat
+REM One test by title, Chromium only, browser visible
+npx playwright test tests/ui/login/login.spec.js -g "MoSPI Admin can log in" --project=chromium --headed
+REM Smoke tests on Chromium and Firefox, 2 at a time
+npx playwright test --grep @smoke --project=chromium --project=firefox --workers=2
+REM One folder, all browsers, stop at the first failure
+npx playwright test tests/ui/login -x
+REM One test, step by step in the Inspector, Chromium only
+npx playwright test tests/ui/home.spec.js:18 --project=chromium --debug
+REM Preview: which tests would the smoke + Chromium run pick? (runs nothing)
+npx playwright test --grep @smoke --project=chromium --list
+```
+
+#### F. Re-run and focus
+
+```powershell
+# Only the tests that failed in the previous run
+npx playwright test --last-failed
+# Only test files changed since the last commit
+npx playwright test --only-changed
+# Run one test 5 times to prove it is stable
+npx playwright test tests/ui/home.spec.js:18 --repeat-each=5
+# Retry failures up to 2 times (a pass on retry is reported as flaky)
+npx playwright test --retries=2
+# Interactive: tick tests and browsers in a window, run with one click
+npx playwright test --ui
+```
+
+```bat
+REM Only the tests that failed in the previous run
+npx playwright test --last-failed
+REM Only test files changed since the last commit
+npx playwright test --only-changed
+REM Run one test 5 times to prove it is stable
+npx playwright test tests/ui/home.spec.js:18 --repeat-each=5
+REM Retry failures up to 2 times (a pass on retry is reported as flaky)
+npx playwright test --retries=2
+REM Interactive: tick tests and browsers in a window, run with one click
+npx playwright test --ui
+```
+
+Without the terminal: change `test(` to `test.only(` (or `test.describe(` to `test.describe.only(`) and run `npx playwright test`; only those run. Remove `.only` before committing. In VS Code with the Playwright extension, the green ▶ next to a test runs just that test, and the Testing sidebar lets you tick the browser projects.
+
+#### Run options reference
 
 `npm run ...` commands exist only where `package.json` defines them (the main project, and any project that adds [2.14](#214-optional-npm-shortcuts)); `npx playwright ...` works in every project. All commands are identical in PowerShell and Command Prompt.
 
@@ -1849,7 +2090,7 @@ The latest release on npm is 1.65.2 (checked with `npm view @playwright/test ver
 
 ### Level 1: Basics
 
-At this level you know how a project is laid out, can read and write a first test, and can drive a browser from a script. Install: [1.5](#15-install-and-set-up). Run: [2.1](#21-run). Record: [2.7](#27-record-and-explore-codegen).
+At this level you know how a project is laid out, can read and write a first test, and can drive a browser from a script. Install: [1.5](#15-install-and-set-up). Run: [2.1](#21-execution-commands). Record: [2.7](#27-record-and-explore-codegen).
 
 #### L1.1 Project structure
 
